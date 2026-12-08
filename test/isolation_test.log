@@ -1,0 +1,14 @@
+== isolation test ==
+date: 2026-12-08T11:13:54+03:00
+host: Linux linux-host 7.3.6-3-cachyos #1 SMP PREEMPT_DYNAMIC Fri, 27 Nov 2026 07:43:35 +0000 x86_64 GNU/Linux
+systemd: systemd 262 (262.2-1-arch)
+
+-- network block test (systemd-run --user --pipe -p PrivateNetwork=yes) --
+Running as unit: run-p75804-i20467.service
+curl: (7) Failed to connect to example.com:443 after 1 ms: Could not connect to server
+CURL_EXIT:7
+
+-- memory cap test (systemd-run --user --pipe -p MemoryMax=200M) --
+Running as unit: run-p75812-i20468.service
+allocated 314572800
+PY_EXIT:0

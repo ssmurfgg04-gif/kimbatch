@@ -1,0 +1,63 @@
+diff --git a/server/repl.py b/server/repl.py
+index 7d0c4ca..aa25030 100644
+--- a/server/repl.py
++++ b/server/repl.py
+@@ -296,10 +296,20 @@ class Repl:
+ 
+         logger.debug("Raw response from REPL: %r", raw)
+         try:
+             resp: CommandResponse | Error = json.loads(raw)
+         except json.JSONDecodeError:
++            # Process may have died (OOM/RLIMIT_AS/SIGKILL) before producing JSON.
++            rc = self.proc.returncode if self.proc else None
++            if not raw or not raw.strip():
++                detail = f"REPL process produced no output (exit={rc})"
++                if rc == -9 or rc == 137:
++                    detail += "; likely OOM killed (signal 9)"
++                elif rc is not None and rc != 0:
++                    detail += "; possible OOM/RLIMIT_AS or crash"
++                logger.error("REPL died before JSON response: %s", detail)
++                raise ReplError(detail)
+             logger.error("JSON decode error: %r", raw)
+             raise ReplError("JSON decode error")
+ 
+         self.error_file.seek(0)
+         err = self.error_file.read().strip()
+diff --git a/server/routers/check.py b/server/routers/check.py
+index 4362e14..d1a0ca8 100644
+--- a/server/routers/check.py
++++ b/server/routers/check.py
+@@ -154,11 +154,32 @@ async def run_checks(
+                 )
+                 return resp
+             except Exception as e:
+                 logger.exception("Snippet execution failed")
+                 await manager.destroy_repl(repl)
+-                raise HTTPException(500, str(e)) from e
++                uuid_hex = repl.uuid.hex
++                # Return structured error (preserves OOM/crash signal) instead of 500.
++                resp = ReplResponse(
++                    id=snippet.id,
++                    error=str(e),
++                    time=0.0,
++                    diagnostics={"repl_uuid": uuid_hex},
++                )
++                if db.connected:
++                    try:
++                        await prisma.proof.create(
++                            data={
++                                "id": snippet.id,
++                                "code": body,
++                                "time": 0.0,
++                                "error": str(e),
++                                "repl": {"connect": {"uuid": uuid_hex}},
++                            }  # type: ignore
++                        )
++                    except Exception:
++                        pass
++                return resp
+             else:
+                 logger.info(
+                     "[{}] Response for [bold magenta]{}[/bold magenta] body →\n{}",
+                     repl.uuid.hex[:8],
+                     snippet.id,

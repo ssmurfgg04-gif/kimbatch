@@ -1,0 +1,10 @@
+# OOM comparison (same injection, MAX_REPLS=1 MAX_REPL_MEM=512M, mathlib4)
+
+## PATCHED -> status=oom
+{"schema_version": "1.0.0", "id": "oom1", "path": "oom1.lean", "status": "oom", "likely_cause": "repl_crash_after_large_alloc_or_oom_signal", "wall_ms": 0, "peak_rss_mb": null, "cache": {"reuse": true}, "error": "REPL process produced no output (exit=-6); possible OOM/RLIMIT_AS or crash", "detail": "REPL process produced no output (exit=-6); possible OOM/RLIMIT_AS or crash", "messages": null, "diagnostics": {"repl_uuid": "d3c29448fa54402ca7efe5862be02b2a"}}
+
+## UNPATCHED (patch reverted, restarted) -> infra_error/http_500, oom_available=false
+{"schema_version": "1.0.0", "id": "oom1", "path": null, "status": "infra_error", "likely_cause": "http_500", "wall_ms": null, "peak_rss_mb": null, "rss_method": "unavailable", "cache": {"reuse": true}, "error": "batch request failed: HTTP Error 500: Internal Server Error", "detail": "batch request failed: HTTP Error 500: Internal Server Error", "messages": null, "diagnostics": null, "oom_available": false}
+
+## Conclusion
+Patched: oom (repl_crash_after_large_alloc_or_oom_signal). Unpatched: HTTP 500 -> infra_error/http_500, oom_available=false. Patch applied by setup.sh.

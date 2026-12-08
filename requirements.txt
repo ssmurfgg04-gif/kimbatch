@@ -1,0 +1,15 @@
+kimina-client==0.2.1
+fastapi
+uvicorn
+psutil
+prisma
+pygments
+tqdm
+httpx
+loguru
+python-dotenv
+pydantic-settings
+tenacity
+requests
+rich
+ livello

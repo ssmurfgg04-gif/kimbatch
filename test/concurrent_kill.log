@@ -1,0 +1,182 @@
+{
+  "warmup": [
+    {
+      "id": "w0",
+      "time": 0.007,
+      "response": {
+        "env": 1,
+        "messages": [
+          {
+            "severity": "info",
+            "pos": {
+              "line": 2,
+              "column": 0
+            },
+            "endPos": {
+              "line": 2,
+              "column": 6
+            },
+            "data": "Nat : Type"
+          }
+        ]
+      },
+      "diagnostics": {
+        "repl_uuid": "a71966c6-d6a0-4a02-ac31-edb7021df69c",
+        "cpu_max": 0.0,
+        "memory_max": 0.0
+      }
+    },
+    {
+      "id": "w1",
+      "time": 0.005,
+      "response": {
+        "env": 1,
+        "messages": [
+          {
+            "severity": "info",
+            "pos": {
+              "line": 2,
+              "column": 0
+            },
+            "endPos": {
+              "line": 2,
+              "column": 6
+            },
+            "data": "Nat : Type"
+          }
+        ]
+      },
+      "diagnostics": {
+        "repl_uuid": "14c906a7-b32c-4cc3-81d9-512edae2aea2",
+        "cpu_max": 0.0,
+        "memory_max": 0.0
+      }
+    },
+    {
+      "id": "w2",
+      "time": 0.006,
+      "response": {
+        "env": 1,
+        "messages": [
+          {
+            "severity": "info",
+            "pos": {
+              "line": 2,
+              "column": 0
+            },
+            "endPos": {
+              "line": 2,
+              "column": 6
+            },
+            "data": "Nat : Type"
+          }
+        ]
+      },
+      "diagnostics": {
+        "repl_uuid": "9efa8ac0-0537-4bfc-9d78-181c0431c745",
+        "cpu_max": 0.0,
+        "memory_max": 0.0
+      }
+    },
+    {
+      "id": "w3",
+      "time": 0.006,
+      "response": {
+        "env": 1,
+        "messages": [
+          {
+            "severity": "info",
+            "pos": {
+              "line": 2,
+              "column": 0
+            },
+            "endPos": {
+              "line": 2,
+              "column": 6
+            },
+            "data": "Nat : Type"
+          }
+        ]
+      },
+      "diagnostics": {
+        "repl_uuid": "7b127d12-a76c-4fba-86f3-878ba8d3c387",
+        "cpu_max": 0.0,
+        "memory_max": 0.0
+      }
+    }
+  ],
+  "killed_pid": 79167,
+  "rows": [
+    {
+      "id": "slow1",
+      "status": "infra_error",
+      "error": "REPL process produced no output (exit=None)",
+      "uuid": "14c906a7b32c4cc381d9512edae2aea2"
+    },
+    {
+      "id": "slow2",
+      "status": "ok",
+      "error": "",
+      "uuid": "9efa8ac0-0537-4bfc-9d78-181c0431c745"
+    },
+    {
+      "id": "slow3",
+      "status": "ok",
+      "error": "",
+      "uuid": "7b127d12-a76c-4fba-86f3-878ba8d3c387"
+    },
+    {
+      "id": "slow4",
+      "status": "ok",
+      "error": "",
+      "uuid": "a71966c6-d6a0-4a02-ac31-edb7021df69c"
+    },
+    {
+      "id": "fast1",
+      "status": "ok",
+      "error": "",
+      "uuid": "4d81ba12-88d2-4bcc-869f-921d3b3c1ce8"
+    },
+    {
+      "id": "fast2",
+      "status": "ok",
+      "error": "",
+      "uuid": "4d81ba12-88d2-4bcc-869f-921d3b3c1ce8"
+    },
+    {
+      "id": "fast3",
+      "status": "ok",
+      "error": "",
+      "uuid": "4d81ba12-88d2-4bcc-869f-921d3b3c1ce8"
+    },
+    {
+      "id": "fast4",
+      "status": "ok",
+      "error": "",
+      "uuid": "4d81ba12-88d2-4bcc-869f-921d3b3c1ce8"
+    }
+  ],
+  "post": [
+    {
+      "id": "after1",
+      "status": "ok"
+    },
+    {
+      "id": "after2",
+      "status": "sorry"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "errors": [
+      "slow1"
+    ],
+    "oks": 7,
+    "post": [
+      "ok",
+      "sorry"
+    ]
+  },
+  "note": "MAX_REPLS=4, workers=4 (single batch of 8). One verified REPL PID (exact exe+cmdline match) SIGKILLed mid-flight. Result: exactly 1 infra_error (slow1), 7 ok, 0 false ok; next batch ok+sorry. UUID->PID mapping is not exposed by Kimina API, so attribution is by result-count/identity (the killed REPLs in-flight request failed; others completed). PID guard used; no pkill.",
+  "killed_pid_verified_exe_cmd_match": true
+}

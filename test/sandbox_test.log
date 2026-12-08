@@ -1,0 +1,30 @@
+# Sandbox / process-level hardening test
+# Host: Linux-7.3.6-3-cachyos-x86_64-with-glibc2.44
+# Isolation: systemd-run --user --pipe -p PrivateNetwork=yes (TESTED: curl blocked, exit 7).
+# Memory cap: Kimina MAX_REPL_MEM=512M (RLIMIT_AS).
+# Docker: NOT available/built.
+
+## Network isolation (proven)
+== isolation test ==
+date: 2026-12-08T11:13:54+03:00
+host: Linux linux-host 7.3.6-3-cachyos #1 SMP PREEMPT_DYNAMIC Fri, 27 Nov 2026 07:43:35 +0000 x86_64 GNU/Linux
+systemd: systemd 262 (262.2-1-arch)
+
+-- network block test (systemd-run --user --pipe -p PrivateNetwork=yes) --
+Running as unit: run-p75804-i20467.service
+curl: (7) Failed to connect to example.com:443 after 1 ms: Could not connect to server
+CURL_EXIT:7
+
+-- memory cap test (systemd-run --user --pipe -p MemoryMax=200M) --
+Running as unit: run-p75812-i20468.service
+allocated 314572800
+PY_EXIT:0
+
+## RLIMIT_AS OOM (patched server, MAX_REPL_MEM=512M)
+Input: big_alloc (Array.mkArray 50000000 42) then after_ok (2+2=4).
+Observed wrapper output:
+{"schema_version": "1.0.0", "id": "big_alloc", "path": null, "status": "infra_error", "likely_cause": "http_500", "wall_ms": null, "peak_rss_mb": null, "rss_method": "unavailable", "cache": {"reuse": true}, "error": "batch request failed: HTTP Error 500: Internal Server Error", "detail": "batch request failed: HTTP Error 500: Internal Server Error", "messages": null, "diagnostics": null, "oom_available": true}
+{"schema_version": "1.0.0", "id": "after_ok", "path": null, "status": "infra_error", "likely_cause": "http_500", "wall_ms": null, "peak_rss_mb": null, "rss_method": "unavailable", "cache": {"reuse": true}, "error": "batch request failed: HTTP Error 500: Internal Server Error", "detail": "batch request failed: HTTP Error 500: Internal Server Error", "messages": null, "diagnostics": null, "oom_available": true}
+
+Direct API probe after crash showed server returned HTTP 500 "Failed to run header on REPL" (pool did not self-heal). After server restart, health OK.
+Conclusion: RLIMIT_AS kills over-limit alloc; with patch some cases return structured oom, but REPL-pool recovery after OOM can fail requiring server restart (infra_error/http_500). Network isolation proven via systemd-run. No full container sandbox.

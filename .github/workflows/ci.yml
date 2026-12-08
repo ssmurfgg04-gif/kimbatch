@@ -1,0 +1,27 @@
+name: smoke
+on: [push, pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Syntax check
+        run: python -m py_compile kimina_batch.py test/strict_kill_test.py
+      - name: Unit-like status smoke (no Lean/Kimina server)
+        run: |
+          python - <<'PY'
+          import json, subprocess, tempfile, os
+          # wrapper should handle server-unreachable cleanly
+          inp='test/smoke_corpus.jsonl'
+          out='/tmp/out.jsonl'
+          r=subprocess.run(['python','kimina_batch.py','--base','http://127.0.0.1:59999','--input',inp,'--out',out,'--timeout','1','--batch-size','2'],capture_output=True,text=True)
+          assert r.returncode==0
+          rows=[json.loads(l) for l in open(out)]
+          assert len(rows)==11
+          assert all(x['status']=='infra_error' for x in rows)
+          assert all(x['schema_version']=='1.0.0' for x in rows)
+          print('ok')
+          PY

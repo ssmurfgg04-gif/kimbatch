@@ -1,0 +1,1 @@
+Dockerfile removed (untested skeleton). See THREAT_MODEL.md for tested systemd-run recipe.

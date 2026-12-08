@@ -1,0 +1,9 @@
+# OOM injection with local patch NOT applied (observed pre-patch, same session)
+# Server: MAX_REPLS=1 MAX_REPL_MEM=512M, mathlib4 project, unpatched Kimina router/repl
+# Candidate: large Array allocation
+
+Observed response (wrapper, server returned HTTP 500 on REPL crash/JSON decode failure):
+{"schema_version":"1.0.0","id":"oom1","status":"infra_error","likely_cause":"http_500","wall_ms":null,"peak_rss_mb":null,"error":"batch request failed: HTTP Error 500: Internal Server Error","detail":"batch request failed: HTTP Error 500: Internal Server Error","messages":null,"diagnostics":null}
+SUMMARY: {"counts":{"infra_error":1},"total":1}
+
+Wrapper note: when KIMINA_OOM_PATCH=0 is set, wrapper prints warning "OOM may surface as infra_error/http_500". The patch makes the OOM signal explicit so wrapper can classify as `oom`.

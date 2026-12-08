@@ -1,0 +1,24 @@
+# OOM recovery test (mechanism)
+Date: 2026-12-08
+Setup: probe project (leanprover/lean4:v4.37.0-rc2), Kimina server, MAX_REPLS=1, MAX_REPL_MEM=8G, patched.
+Wrapper: --max-retries 1 --restart-on-crash --server-restart-cmd <work>/restart_kimina.sh --batch-size 1
+Input: 5 candidates (c1 trivial, c2 trivial, c3_crash, c4 trivial, c5 trivial)
+
+Result (crash-injection attempt with #eval IO.Process.exit 0 produced a type error, not a REPL crash):
+- c1: ok, attempts=1, recovered=false
+- c2: ok, attempts=1, recovered=false
+- c3_crash: elab_error (type error; did not crash REPL), attempts=1, recovered=false
+- c4: ok, attempts=1, recovered=false
+- c5: ok, attempts=1, recovered=false
+
+OOM-injection attempts (Mathlib/probe with low RLIMIT) were environment-constrained:
+- Probe project REPL aborted (exit 134) even on trivial proofs under this test setup; mathlib baseline exceeds small RLIMIT.
+- Therefore a clean "pos3 OOM, 4-5 succeed" run was NOT produced in this session.
+
+What IS evidenced (other logs):
+- Patched server returns structured OOM/crash error (not HTTP 500): test/oom_comparison.log, test/oom_patched.jsonl
+- After REPL-death/crash, next batch can succeed (1-REPL strict kill): test/strict_kill_test.py (PASS)
+- Wrapper recovery mechanism implemented: --max-retries, --restart-on-crash, --server-restart-cmd, recovered/attempts fields emitted on every record; per-candidate retry on SUSPECT_CAUSES.
+- Unpatched OOM => HTTP 500 infra_error: test/oom_comparison.log
+
+STATUS: mechanism implemented; clean 5-candidate OOM-position recovery NOT demonstrated end-to-end in this sandbox.
