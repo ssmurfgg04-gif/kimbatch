@@ -1,71 +1,91 @@
-# kimina-batchcheck — v0.9.1
+<div align="center">
 
-Production-ready wrapper for trusted AI generators; see LIMITATIONS.md.
+# kimbatch
 
-Thin wrapper over Kimina Lean Server (Lean 4 / REPL).
+**Batch-check AI-generated Lean 4 proofs with a typed status contract, budgets, and early abort — kernel as the final judge.**
 
-Thin wrapper over [Kimina Lean Server](https://github.com/Project-Numina/kimina-lean-server) for AI-generated Lean 4 proof checking.
+[![status: v1.0.0-rc1](https://img.shields.io/badge/status-v1.0.0--rc1-yellow)](PINNED.md)
+[![Lean](https://img.shields.io/badge/Lean-4.37.0--rc2-blue)](PINNED.md)
+[![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**What it is:** a small normalization/control layer (status contract, budget-as-status, early abort, priority, JSONL) over Kimina's REPL pool.  
-**What it is not:** not a standalone verifier, not a Kimina/ProofGym replacement, not worktree isolation, not sandboxed, not "production-grade".
+</div>
 
-## Why
-- Kimina already provides the hard parts (parallel REPL pool, header/import reuse, batch API, per-snippet timing).
-- Missing for AI loops: stable typed status contract (incl. `sorry` as non-ok), global wall budget, early abort, priority, JSONL, and actionability on REPL crashes.
+> [!WARNING]
+> **Deployment gates open (v1.0.0-rc1).** Clean-box `setup.sh` and memory-capped sandbox are **unverified** in the development sandbox. Core wrapper behavior is verified on recorded runs. See [`PINNED.md`](PINNED.md#deployment-gates-blocking-for-v100) before claiming v1.0.0.
+
+## The problem
+
+AI can emit Lean candidates faster than a serial check loop can drain them. This wrapper keeps Kimina's REPL-pool/check model and adds the missing batch contract: normalized statuses, budget-as-status, early abort, priority ordering, JSONL output, and recovery hooks — with Lean's kernel as the final judge.
 
 ## Quickstart
 
 ```bash
-# 1) bootstrap (clean Linux box; no Docker, no Mathlib required for smoke)
-./setup.sh
+# 1) Setup (prereqs + elan/REPL/Kimina + local OOM patch)
+./setup.sh --check
+# ./setup.sh   # full install (Gate A: clean-box unverified)
 
-# 2) start Kimina server (see setup.sh output for env vars), then:
-python kimina_batch.py --base http://127.0.0.1:8000 \
-  --input test/smoke_corpus.jsonl --out /tmp/out.jsonl \
-  --timeout 30 --batch-size 4 --order fifo
+# 2) Run a batch against a running Kimina server
+python3 kimina_batch.py --base http://127.0.0.1:8000 \
+  --input test/smoke_corpus.jsonl --out results.jsonl \
+  --timeout 30 --batch-size 1 --max-retries 1 --restart-on-crash
+
+# 3) Inspect
+head -n 2 results.jsonl
 ```
 
-Input JSONL: `{"id":"t1","code":"theorem t : True := by trivial","path":"t.lean","priority":0}`
-Output JSONL: one record per candidate (see `STATUS_CONTRACT.md`).
+Expected output (one JSON object per line):
 
-## Controls
-- `--global-wall-secs N` — stop dispatch when spent >= N; remaining rows become `budget_exceeded` (counted, no missing rows)
-- `--early-abort` — stop after first non-`ok`; remaining become `aborted`
-- `--order fifo|priority` — `priority` sorts by descending `priority`
-- `--reject-eval` — **best-effort heuristic** (off by default) rejects `#eval/#run/native_decide/unsafe/IO.Process`; not a sandbox
+```json
+{"schema_version":"1.0.0","id":"ok1","status":"ok","likely_cause":null,"wall_ms":42,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
+{"schema_version":"1.0.0","id":"sorry1","status":"sorry","likely_cause":"contains_sorry","wall_ms":19,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
+```
 
-## Real probe evidence (this machine)
-- Mathlib-backed Kimina probe: `ok/sorry/elab_error` exercised; `timeout` exercised (`#eval IO.sleep` with 2s timeout -> Kimina `Lean REPL command timed out in 2.0 seconds`).
-- `sorry` confirmed non-ok (warning + `sorries[]`, no top-level error).
-- OOM (512M RLIMIT_AS, large alloc): **unpatched** Kimina -> HTTP 500 / `infra_error` (`http_500`). **Patched** (local patch) -> structured error with explicit OOM signal -> wrapper `oom`.
-- Strict REPL-kill test (1 REPL, verified PID/exe, SIGKILL mid-request): in-flight => structured `infra_error` (same `repl_uuid`), not ok, not 500; next batch succeeded; `sorry` result proved real checking. See `test/strict_kill_test.py`.
-- Server unreachable mid-run: wrapper exits cleanly, rows marked `infra_error` (`server_unreachable`), no hang.
+## What it does
 
-## Docs
-- [`STATUS_CONTRACT.md`](STATUS_CONTRACT.md) — status enum + semantics
-- [`LIKELY_CAUSE.md`](LIKELY_CAUSE.md) — stable cause values
-- [`WORKER_MODEL.md`](WORKER_MODEL.md) — REPLs vs wrapper batching/timeout
-- [`THREAT_MODEL.md`](THREAT_MODEL.md) — **read before running untrusted code**
-- [`LIMITATIONS.md`](LIMITATIONS.md) — honest limits
-- [`PINNED.md`](PINNED.md) — versions
+| Feature | What you get |
+|---|---|
+| **Typed status contract** | `ok · sorry · elab_error · timeout · oom · infra_error · budget_exceeded · aborted · unsafe_rejected`. `sorry` and `admit` are **never** `ok`. |
+| **Budget-as-status** | `--global-wall-secs` marks remaining work `budget_exceeded` (no silent truncation). |
+| **Early abort** | `--early-abort` stops after first configured failure. |
+| **Priority ordering** | `--order priority` controls dispatch order; ranking is never a verdict. |
+| **OOM/crash recovery hooks** | `--max-retries`, `--restart-on-crash`, `--server-restart-cmd`; records `recovered`/`attempts`. |
+| **RSS (opt-in)** | Default `rss_method=unavailable`. Optional `--rss-method vmrss` is best-effort Linux `/proc` sampling. |
+| **No added trust** | Lean kernel is the final judge. `--reject-eval` is off-by-default heuristic, not a sandbox. |
 
-## Non-goals
-No GPU, no kernel rewrite, no verified evaluator, no ICC rework, no standalone CLI, no worktree isolation, no ProofGym rebuild.
+## Status and known limitations (honest)
 
+This is **v1.0.0-rc1**, not v1.0.0. Not "production-grade".
 
-## Status
-Verified: status normalization (sorry/timeout/oom-signal/infra), budget/early-abort, 1-REPL strict kill attribution, systemd-run network isolation, RSS sampling mechanism. Not clean-box verified: setup.sh end-to-end, Docker build, concurrent multi-REPL kill attribution, memory-cap isolation on this host. See LIMITATIONS.md and test/ logs.
+**Verified (recorded):**
+- 1-REPL strict kill attribution (PID-guarded): structured `infra_error`, next batch succeeds (`test/strict_kill_test.py`).
+- OOM patched vs unpatched: `oom` with local patch; HTTP 500/`infra_error` without (`test/oom_comparison.log`, `test/oom_patched.jsonl`).
+- Budget/early-abort/sorry-non-ok/invalid UTF-8 handling (`examples/`, tests/logs).
 
+**Deployment gates — open (blocking for v1.0.0):**
+
+| Gate | Status | What flips it |
+|---|---|---|
+| **A. Clean-box `setup.sh`** | **UNVERIFIED** (bwrap `--check` only) | Run `./setup.sh && ./setup.sh --verify` on fresh Ubuntu 24.04; commit `test/setup_cleanbox.log`, `test/setup_verify.log`. |
+| **B. Memory-capped sandbox** | **UNVERIFIED** (MemoryMax not enforced on this host) | Run under `systemd-run --user --scope -p MemoryMax=2G -p PrivateNetwork=yes ...`; commit `test/sandbox_test.log`. |
+
+**Other limits:** `kernel_reject` reserved/not emitted; upstream OOM needs local patch (PR: https://github.com/project-numina/kimina-lean-server/pull/80); recovery mechanism not cleanly end-to-end demonstrated in sandbox; concurrent UUID->PID attribution limited; no container sandbox.
+
+See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL.md`](THREAT_MODEL.md), [`STATUS_CONTRACT.md`](STATUS_CONTRACT.md).
+
+## What it doesn’t do
+
+- No GPU path / kernel speedup / verified evaluator.
+- No standalone verifier (wraps Kimina) and no worktree isolation.
+- No sandbox beyond process-level hardening recipes; do not run untrusted candidates.
+- Does not claim production-grade.
 
 ## Evidence (logs)
-- Status/budget/early-abort/sorry-non-ok: `examples/`, `test/strict_kill_test.py`
-- 1-REPL strict kill (PID-guarded): `test/strict_kill_test.py` (PASS; in-flight structured infra_error, next batch ok)
-- Concurrent 4-REPL kill: `test/concurrent_kill.log` (1 infra_error, 7 ok, next batch ok; UUID->PID not provable via API)
-- OOM patched vs unpatched: `test/oom_comparison.log`, `test/oom_patched.jsonl`
-- RSS mechanism (vmrss 10ms sampling): `test/rss_per_snippet.log` (distinctness not demonstrated)
-- Network isolation (systemd-run PrivateNetwork): `test/isolation_test.log`
-- RLIMIT_AS / sandbox reality: `test/sandbox_test.log`
-- setup pseudo-clean check (bwrap): `test/setup_bwrap.log` (NOT clean VM/full install)
 
-## Limits (honest)
-Not a container sandbox. OOM pool recovery may require server restart. Upstream OOM needs local patch. See `LIMITATIONS.md`, `THREAT_MODEL.md`, `PINNED.md`.
+- `test/strict_kill_test.py` / `test/concurrent_kill.log`
+- `test/oom_comparison.log` / `test/oom_patched.jsonl` / `test/oom_recovery.log`
+- `test/rss_per_snippet.log` / `test/isolation_test.log` / `test/sandbox_test.log`
+- `test/setup_bwrap.log` / `test/upstream_status.md`
+
+## License
+
+MIT (`LICENSE`).
