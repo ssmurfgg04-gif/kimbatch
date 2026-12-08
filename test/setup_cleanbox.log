@@ -1,0 +1,263 @@
+prereqs OK
+info: downloading installer
+info: default toolchain set to 'leanprover/lean4:v4.37.0-rc2'
+info: downloading https://releases.lean-lang.org/lean4/v4.37.0-rc2/lean-4.37.0-rc2-linux.tar.zst
+info: installing /home/runner/.elan/toolchains/leanprover--lean4---v4.37.0-rc2
+Cloning into '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/repl'...
+Already on 'master'
+Your branch is up to date with 'origin/master'.
+✔ [3/17] Built REPL.Frontend (520ms)
+✔ [5/21] Built REPL.Util.Path (771ms)
+✔ [7/21] Built REPL.Lean.ContextInfo (726ms)
+✔ [10/37] Built REPL.JSON (945ms)
+✔ [11/37] Built REPL.Util.Pickle (402ms)
+✔ [14/37] Built REPL.Lean.Replay (300ms)
+✔ [16/37] Built REPL.Util.Path:c.o (86ms)
+✔ [17/37] Built REPL.Lean.ContextInfo:c.o (67ms)
+✔ [18/37] Built REPL.Frontend:c.o (188ms)
+✔ [19/37] Built REPL.Util.Pickle:c.o (108ms)
+✔ [20/37] Built REPL.Lean.Replay:c.o (80ms)
+✔ [21/37] Built REPL.Lean.Environment (258ms)
+✔ [23/37] Built REPL.Lean.Environment:c.o (121ms)
+✔ [24/37] Built REPL.Snapshots (754ms)
+✔ [26/37] Built REPL.JSON:c.o (821ms)
+✔ [27/37] Built REPL.Lean.InfoTree (1.2s)
+✔ [29/37] Built REPL.Lean.InfoTree:c.o (475ms)
+✔ [30/37] Built REPL.Snapshots:c.o (707ms)
+✔ [31/37] Built REPL.Lean.InfoTree.ToJson (727ms)
+✔ [33/37] Built REPL.Lean.InfoTree.ToJson:c.o (196ms)
+✔ [34/37] Built REPL.Main (939ms)
+✔ [36/37] Built REPL.Main:c.o (1.0s)
+✔ [37/37] Built repl:exe (695ms)
+Build completed successfully (37 jobs).
+Cloning into '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/kimina'...
+Already on 'main'
+Your branch is up to date with 'origin/main'.
+Requirement already satisfied: pip in ./.kimina-batchcheck-env/venv/lib/python3.11/site-packages (24.0)
+Collecting pip
+  Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 6.8 MB/s eta 0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 24.0
+    Uninstalling pip-24.0:
+      Successfully uninstalled pip-24.0
+Successfully installed pip-26.3
+Collecting kimina-client==0.2.1 (from -r ./requirements.txt (line 1))
+  Downloading kimina_client-0.2.1-py3-none-any.whl.metadata (1.8 kB)
+Collecting fastapi (from -r ./requirements.txt (line 2))
+  Downloading fastapi-0.165.2-py3-none-any.whl.metadata (27 kB)
+Collecting uvicorn (from -r ./requirements.txt (line 3))
+  Downloading uvicorn-0.56.0-py3-none-any.whl.metadata (6.8 kB)
+Collecting psutil (from -r ./requirements.txt (line 4))
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+Collecting prisma (from -r ./requirements.txt (line 5))
+  Downloading prisma-0.15.0-py3-none-any.whl.metadata (17 kB)
+Collecting pygments (from -r ./requirements.txt (line 6))
+  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Collecting tqdm (from -r ./requirements.txt (line 7))
+  Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Collecting httpx (from -r ./requirements.txt (line 8))
+  Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting loguru (from -r ./requirements.txt (line 9))
+  Downloading loguru-0.8.0-py3-none-any.whl.metadata (23 kB)
+Collecting python-dotenv (from -r ./requirements.txt (line 10))
+  Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+Collecting pydantic-settings (from -r ./requirements.txt (line 11))
+  Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+Collecting tenacity (from -r ./requirements.txt (line 12))
+  Downloading tenacity-9.2.1-py3-none-any.whl.metadata (1.4 kB)
+Collecting requests (from -r ./requirements.txt (line 13))
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting rich (from -r ./requirements.txt (line 14))
+  Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+ERROR: Could not find a version that satisfies the requirement livello (from versions: none)
+ERROR: No matching distribution found for livello
+Collecting kimina-client
+  Using cached kimina_client-0.2.1-py3-none-any.whl.metadata (1.8 kB)
+Collecting fastapi
+  Using cached fastapi-0.165.2-py3-none-any.whl.metadata (27 kB)
+Collecting uvicorn
+  Using cached uvicorn-0.56.0-py3-none-any.whl.metadata (6.8 kB)
+Collecting psutil
+  Using cached psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+Collecting prisma
+  Using cached prisma-0.15.0-py3-none-any.whl.metadata (17 kB)
+Collecting pygments
+  Using cached pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Collecting tqdm
+  Using cached tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Collecting httpx
+  Using cached httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting loguru
+  Using cached loguru-0.8.0-py3-none-any.whl.metadata (23 kB)
+Collecting python-dotenv
+  Using cached python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+Collecting pydantic-settings
+  Using cached pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+Collecting tenacity
+  Using cached tenacity-9.2.1-py3-none-any.whl.metadata (1.4 kB)
+Collecting requests
+  Using cached requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting rich
+  Using cached rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+Collecting colorama>=0.4.6 (from kimina-client)
+  Downloading colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+Collecting datasets>=4.0.0 (from kimina-client)
+  Downloading datasets-5.2.0-py3-none-any.whl.metadata (24 kB)
+Requirement already satisfied: pip>=25.1.1 in ./.kimina-batchcheck-env/venv/lib/python3.11/site-packages (from kimina-client) (26.3)
+Collecting tabulate>=0.9.0 (from kimina-client)
+  Downloading tabulate-0.10.0-py3-none-any.whl.metadata (40 kB)
+Collecting starlette>=1.6.0 (from fastapi)
+  Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+Collecting anyio>=4.1.0 (from fastapi)
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting pydantic>=2.9.0 (from fastapi)
+  Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+Collecting typing-extensions>=4.8.0 (from fastapi)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting typing-inspection>=0.4.2 (from fastapi)
+  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting annotated-doc>=0.0.2 (from fastapi)
+  Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+Collecting opentelemetry-api>=1.44.0 (from fastapi)
+  Downloading opentelemetry_api-1.46.1-py3-none-any.whl.metadata (1.5 kB)
+Collecting click>=7.0 (from uvicorn)
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting h11>=0.8 (from uvicorn)
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting jinja2>=2.11.2 (from prisma)
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting tomlkit (from prisma)
+  Downloading tomlkit-0.15.3-py3-none-any.whl.metadata (3.4 kB)
+Collecting nodeenv (from prisma)
+  Downloading nodeenv-1.12.0-py3-none-any.whl.metadata (49 kB)
+Collecting annotated-types>=0.6.0 (from pydantic>=2.9.0->fastapi)
+  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting pydantic-core==2.50.5 (from pydantic>=2.9.0->fastapi)
+  Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+Collecting certifi (from httpx)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting httpcore==1.* (from httpx)
+  Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+Collecting idna (from httpx)
+  Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+Collecting charset_normalizer<4,>=2 (from requests)
+  Downloading charset_normalizer-3.5.3-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+Collecting urllib3<3,>=1.26 (from requests)
+  Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting markdown-it-py>=2.2.0 (from rich)
+  Downloading markdown_it_py-4.3.0-py3-none-any.whl.metadata (7.9 kB)
+Collecting filelock (from datasets>=4.0.0->kimina-client)
+  Downloading filelock-4.3.3-py3-none-any.whl.metadata (2.3 kB)
+Collecting numpy>=1.17 (from datasets>=4.0.0->kimina-client)
+  Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+Collecting pyarrow>=24.0.0 (from datasets>=4.0.0->kimina-client)
+  Downloading pyarrow-26.0.1-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+Collecting dill<0.4.2,>=0.3.0 (from datasets>=4.0.0->kimina-client)
+  Downloading dill-0.4.1-py3-none-any.whl.metadata (10 kB)
+Collecting pandas (from datasets>=4.0.0->kimina-client)
+  Downloading pandas-3.1.2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (16 kB)
+Collecting xxhash (from datasets>=4.0.0->kimina-client)
+  Downloading xxhash-4.1.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (18 kB)
+Collecting multiprocess<0.70.20 (from datasets>=4.0.0->kimina-client)
+  Downloading multiprocess-0.70.19-py311-none-any.whl.metadata (7.5 kB)
+Collecting fsspec<=2026.9.0,>=2023.1.0 (from datasets>=4.0.0->kimina-client)
+  Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+Collecting huggingface-hub<3.0,>=1.31.0 (from datasets>=4.0.0->kimina-client)
+  Downloading huggingface_hub-2.6.0-py3-none-any.whl.metadata (16 kB)
+Collecting packaging (from datasets>=4.0.0->kimina-client)
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pyyaml>=5.1 (from datasets>=4.0.0->kimina-client)
+  Downloading pyyaml-6.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+Collecting hf-xet<2.0.0,>=1.8.0 (from huggingface-hub<3.0,>=1.31.0->datasets>=4.0.0->kimina-client)
+  Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+Collecting httpx2<3,>=2.0.0 (from huggingface-hub<3.0,>=1.31.0->datasets>=4.0.0->kimina-client)
+  Downloading httpx2-2.18.1-py3-none-any.whl.metadata (9.7 kB)
+Collecting httpcore2==2.18.1 (from httpx2<3,>=2.0.0->huggingface-hub<3.0,>=1.31.0->datasets>=4.0.0->kimina-client)
+  Downloading httpcore2-2.18.1-py3-none-any.whl.metadata (31 kB)
+Collecting truststore>=0.10 (from httpx2<3,>=2.0.0->huggingface-hub<3.0,>=1.31.0->datasets>=4.0.0->kimina-client)
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Collecting MarkupSafe>=2.0 (from jinja2>=2.11.2->prisma)
+  Downloading markupsafe-3.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich)
+  Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+Collecting python-dateutil>=2.9.0 (from pandas->datasets>=4.0.0->kimina-client)
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+Collecting tzdata (from python-dateutil>=2.9.0->pandas->datasets>=4.0.0->kimina-client)
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+Downloading kimina_client-0.2.1-py3-none-any.whl (29 kB)
+Downloading fastapi-0.165.2-py3-none-any.whl (160 kB)
+Downloading uvicorn-0.56.0-py3-none-any.whl (88 kB)
+Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+Downloading prisma-0.15.0-py3-none-any.whl (173 kB)
+Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 69.8 MB/s  0:00:00
+Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 305.1 MB/s  0:00:00
+Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+Downloading loguru-0.8.0-py3-none-any.whl (69 kB)
+Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+Downloading tenacity-9.2.1-py3-none-any.whl (32 kB)
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Downloading charset_normalizer-3.5.3-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (263 kB)
+Downloading idna-3.21-py3-none-any.whl (69 kB)
+Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+Downloading datasets-5.2.0-py3-none-any.whl (608 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 608.3/608.3 kB 167.7 MB/s  0:00:00
+Downloading dill-0.4.1-py3-none-any.whl (120 kB)
+Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+Downloading huggingface_hub-2.6.0-py3-none-any.whl (867 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 867.1/867.1 kB 58.6 MB/s  0:00:00
+Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.3/4.3 MB 114.6 MB/s  0:00:00
+Downloading httpx2-2.18.1-py3-none-any.whl (99 kB)
+Downloading httpcore2-2.18.1-py3-none-any.whl (87 kB)
+Downloading multiprocess-0.70.19-py311-none-any.whl (144 kB)
+Downloading filelock-4.3.3-py3-none-any.whl (245 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+Downloading markupsafe-3.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.9/16.9 MB 157.0 MB/s  0:00:00
+Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+Downloading pyarrow-26.0.1-cp311-cp311-manylinux_2_28_x86_64.whl (55.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 55.0/55.0 MB 149.1 MB/s  0:00:00
+Downloading pyyaml-6.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (828 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 828.0/828.0 kB 149.8 MB/s  0:00:00
+Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+Downloading tabulate-0.10.0-py3-none-any.whl (39 kB)
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Downloading nodeenv-1.12.0-py3-none-any.whl (39 kB)
+Downloading pandas-3.1.2-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.4/12.4 MB 124.0 MB/s  0:00:00
+Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+Downloading tomlkit-0.15.3-py3-none-any.whl (55 kB)
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+Downloading xxhash-4.1.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (471 kB)
+Installing collected packages: xxhash, urllib3, tzdata, typing-extensions, truststore, tqdm, tomlkit, tenacity, tabulate, pyyaml, python-dotenv, pygments, pyarrow, psutil, packaging, numpy, nodeenv, mdurl, MarkupSafe, loguru, idna, hf-xet, h11, fsspec, filelock, dill, colorama, click, charset_normalizer, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, requests, python-dateutil, pydantic-core, opentelemetry-api, multiprocess, markdown-it-py, jinja2, httpcore2, httpcore, anyio, starlette, rich, pydantic, pandas, httpx2, httpx, pydantic-settings, prisma, huggingface-hub, fastapi, datasets, kimina-client
+
+Successfully installed MarkupSafe-3.0.4 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 charset_normalizer-3.5.3 click-8.5.1 colorama-0.4.6 datasets-5.2.0 dill-0.4.1 fastapi-0.165.2 filelock-4.3.3 fsspec-2026.9.0 h11-0.16.0 hf-xet-1.8.0 httpcore-1.0.9 httpcore2-2.18.1 httpx-0.29.0 httpx2-2.18.1 huggingface-hub-2.6.0 idna-3.21 jinja2-3.1.6 kimina-client-0.2.1 loguru-0.8.0 markdown-it-py-4.3.0 mdurl-0.1.2 multiprocess-0.70.19 nodeenv-1.12.0 numpy-2.4.6 opentelemetry-api-1.46.1 packaging-26.4 pandas-3.1.2 prisma-0.15.0 psutil-7.2.2 pyarrow-26.0.1 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 pygments-2.21.0 python-dateutil-4.0.0 python-dotenv-1.2.4 pyyaml-6.0.4 requests-2.34.2 rich-15.0.0 starlette-1.10.0 tabulate-0.10.0 tenacity-9.2.1 tomlkit-0.15.3 tqdm-4.70.1 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 urllib3-2.8.0 uvicorn-0.56.0 xxhash-4.1.0
+info: probeproj: no previous manifest, creating one from scratch
+info: toolchain not updated; already up-to-date
+✔ [3/5] Built Probe (123ms)
+Build completed successfully (5 jobs).
+PATCH_APPLIED=1
+Setup complete. REPL=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/repl/.lake/build/bin/repl PROJECT=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/probeproj

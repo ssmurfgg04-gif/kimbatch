@@ -98,13 +98,13 @@ jobs:
           export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
           export LEAN_SERVER_MAX_REPLS=1
           export LEAN_SERVER_MAX_WAIT=60
-          export LEAN_SERVER_MAX_REPL_MEM=2G
+          export LEAN_SERVER_MAX_REPL_MEM=4G
           export LEAN_SERVER_LOG_LEVEL=ERROR
           export LEAN_SERVER_ENVIRONMENT=dev
           export LEAN_SERVER_DATABASE_URL=
           export KIMINA_OOM_PATCH=1
 
-          cat > /tmp/restart_kimina.sh <<'RS'
+          cat > /tmp/restart_kimina.sh <<RS
           #!/usr/bin/env bash
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE/.kimina-batchcheck-env"
@@ -113,7 +113,7 @@ jobs:
           export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
           export LEAN_SERVER_MAX_REPLS=1
           export LEAN_SERVER_MAX_WAIT=60
-          export LEAN_SERVER_MAX_REPL_MEM=2G
+          export LEAN_SERVER_MAX_REPL_MEM=4G
           export LEAN_SERVER_LOG_LEVEL=ERROR
           export LEAN_SERVER_ENVIRONMENT=dev
           export LEAN_SERVER_DATABASE_URL=
@@ -121,7 +121,7 @@ jobs:
           sleep 1
           cd "$ROOT/kimina"
           "$ROOT/venv/bin/python" -m server >> "$GITHUB_WORKSPACE/test/oom_recovery_server.log" 2>&1 &
-          for i in $(seq 1 60); do
+          for i in \$(seq 1 120); do
             if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo RESTARTED; exit 0; fi
             sleep 1
           done
@@ -131,7 +131,7 @@ jobs:
           /tmp/restart_kimina.sh
 
           # 5 candidates: pos3 is OOM (big alloc) under 2G; 1,2,4,5 trivial
-          printf '{"id":"c1","code":"theorem t1 : True := by trivial"}\n{"id":"c2","code":"theorem t2 : 1+1=2 := by rfl"}\n{"id":"c3_oom","code":"def big : Array Nat := Array.mkArray 50000000 42\\n#eval big.size"}\n{"id":"c4","code":"theorem t4 : 2+2=4 := by rfl"}\n{"id":"c5","code":"theorem t5 : True := by trivial"}\n' > /tmp/oom5.jsonl
+          printf '{"id":"c1","code":"theorem t1 : True := by trivial"}\n{"id":"c2","code":"theorem t2 : 1+1=2 := by rfl"}\n{"id":"c3_oom","code":"def big : Array Nat := Array.mkArray 400000000 (0:Nat)\\n#eval big.size"}\n{"id":"c4","code":"theorem t4 : 2+2=4 := by rfl"}\n{"id":"c5","code":"theorem t5 : True := by trivial"}\n' > /tmp/oom5.jsonl
 
           "$ROOT/venv/bin/python" kimina_batch.py --base http://127.0.0.1:8000 --input /tmp/oom5.jsonl --out test/oom_recovery.jsonl --timeout 120 --batch-size 1 --max-retries 1 --restart-on-crash --server-restart-cmd /tmp/restart_kimina.sh 2> test/oom_recovery_summary.json || true
 
