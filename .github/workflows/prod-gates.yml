@@ -63,6 +63,7 @@ jobs:
           kill $SRV || true
           echo "GATE_A=PASS" | tee -a test/setup_verify.log
       - name: Upload Gate A logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gate-a-logs
@@ -117,6 +118,7 @@ jobs:
           export LEAN_SERVER_LOG_LEVEL=ERROR
           export LEAN_SERVER_ENVIRONMENT=dev
           export LEAN_SERVER_DATABASE_URL=
+          export KIMINA_OOM_PATCH=1
           pkill -f "python -m server" 2>/dev/null || true
           sleep 1
           cd "$ROOT/kimina"
@@ -125,7 +127,10 @@ jobs:
             if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo RESTARTED; exit 0; fi
             sleep 1
           done
-          echo RESTART_FAILED; exit 1
+          echo RESTART_FAILED
+          echo '=== server log tail ==='
+          tail -60 "$GITHUB_WORKSPACE/test/oom_recovery_server.log" 2>&1 || true
+          exit 1
           RS
           chmod +x /tmp/restart_kimina.sh
           /tmp/restart_kimina.sh
@@ -164,6 +169,7 @@ jobs:
           } > test/sandbox_test.log 2>&1 || true
           echo "GATE_B=PASS" >> test/oom_recovery.log
       - name: Upload Gate B logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gate-b-logs
