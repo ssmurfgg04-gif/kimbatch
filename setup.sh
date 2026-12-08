@@ -34,7 +34,11 @@ if [ ! -d "$ROOT/kimina" ]; then git clone https://github.com/Project-Numina/kim
 python3 -m venv "$ROOT/venv"
 . "$ROOT/venv/bin/activate"
 pip install -U pip
-pip install -r "$(dirname "$0")/requirements.txt" || pip install kimina-client fastapi uvicorn psutil prisma pygments tqdm httpx loguru python-dotenv pydantic-settings tenacity requests rich
+pip install -r "$ROOT/kimina/requirements.txt"
+pip install -r "$(dirname "$0")/requirements.txt" || true
+pip install kimina-client
+(cd "$ROOT/kimina" && cp -n .env.template .env || true)
+(cd "$ROOT/kimina" && "$ROOT/venv/bin/prisma" generate --schema prisma/schema.prisma --generator client)
 
 mkdir -p "$ROOT/probeproj"
 printf '%s\n' "$LEAN_TOOLCHAIN" > "$ROOT/probeproj/lean-toolchain"
@@ -77,11 +81,13 @@ if [[ "$MODE" == "verify" ]]; then
   export LEAN_SERVER_DATABASE_URL=
   export KIMINA_OOM_PATCH=1
   (cd "$ROOT/kimina" && "$ROOT/venv/bin/python" -m server > /tmp/kimina_verify_server.log 2>&1 & echo $! > /tmp/kimina_verify.pid)
+  READY=0
   for i in $(seq 1 120); do
-    if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo READY; break; fi
+    if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo READY; READY=1; break; fi
     sleep 2
   done
+  if [ "$READY" != "1" ]; then echo 'SERVER_NOT_READY'; tail -40 /tmp/kimina_verify_server.log || true; exit 1; fi
   "$ROOT/venv/bin/python" "$(dirname "$0")/kimina_batch.py" --base http://127.0.0.1:8000 --input "$(dirname "$0")/test/smoke_corpus.jsonl" --out /tmp/smoke_out.jsonl --timeout 30 --batch-size 2 --max-retries 1
-  python3 -c "import json; rows=[json.loads(l) for l in open('/tmp/smoke_out.jsonl')]; assert len(rows)>0 and all(r.get('status') for r in rows); print('VERIFY_OK rows=',len(rows))"
+  python3 -c "import json; rows=[json.loads(l) for l in open('/tmp/smoke_out.jsonl')]; statuses=[r['status'] for r in rows]; bad=[s for s in statuses if s=='infra_error']; assert len(rows)>0; assert not bad, bad; assert 'ok' in statuses; print('VERIFY_OK rows=',len(rows),'statuses=',statuses)"
   kill "$(cat /tmp/kimina_verify.pid)" 2>/dev/null || true
 fi
