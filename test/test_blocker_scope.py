@@ -203,10 +203,11 @@ assert srecs['sok']['status'] == 'ok', srecs
 print("ok serial sorry-via-output detection")
 
 # --- integration: wrapper RSS watchdog recycle between batches (B8) ---
-import shutil
 tmpw = tempfile.mkdtemp()
 fake_repl = os.path.join(tmpw, 'repl')
-shutil.copy('/bin/sleep', fake_repl); os.chmod(fake_repl, 0o755)
+with open(fake_repl, 'w') as f:
+    f.write('#!/usr/bin/env python3\nimport time\ntime.sleep(25)\n')
+os.chmod(fake_repl, 0o755)
 proc = subprocess.Popen([fake_repl, '25'])
 try:
     assert proc.pid in kb._repl_pids(fake_repl), kb._repl_pids(fake_repl)
