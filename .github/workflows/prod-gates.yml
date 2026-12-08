@@ -81,7 +81,7 @@ jobs:
           export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
           export LEAN_SERVER_MAX_REPLS=1
           export LEAN_SERVER_MAX_WAIT=60
-          export LEAN_SERVER_MAX_REPL_MEM=4G
+          export LEAN_SERVER_MAX_REPL_MEM=8G
           export LEAN_SERVER_LOG_LEVEL=ERROR
           export LEAN_SERVER_ENVIRONMENT=dev
           export LEAN_SERVER_DATABASE_URL=
@@ -96,7 +96,7 @@ jobs:
           export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
           export LEAN_SERVER_MAX_REPLS=1
           export LEAN_SERVER_MAX_WAIT=60
-          export LEAN_SERVER_MAX_REPL_MEM=4G
+          export LEAN_SERVER_MAX_REPL_MEM=8G
           export LEAN_SERVER_LOG_LEVEL=ERROR
           export LEAN_SERVER_ENVIRONMENT=dev
           export LEAN_SERVER_DATABASE_URL=
@@ -118,7 +118,7 @@ jobs:
           /tmp/restart_kimina.sh
 
           # 5 candidates: pos3 is OOM (big alloc) under 2G; 1,2,4,5 trivial
-          printf '{"id":"c1","code":"theorem t1 : True := by trivial"}\n{"id":"c2","code":"theorem t2 : 1+1=2 := by rfl"}\n{"id":"c3_oom","code":"def big : Array Nat := Id.run do\n  let mut a : Array Nat := #[]\n  for i in [0:200000000] do\n    a := a.push i\n  return a\n#eval big.size"}\n{"id":"c4","code":"theorem t4 : 2+2=4 := by rfl"}\n{"id":"c5","code":"theorem t5 : True := by trivial"}\n' > /tmp/oom5.jsonl
+          python3 -c "import json,pathlib; rows=[{'id':'c1','code':'theorem t1 : True := by trivial'},{'id':'c2','code':'theorem t2 : 1+1=2 := by rfl'},{'id':'c3_oom','code':'def big : Array Nat := Id.run do\n  let mut a : Array Nat := #[]\n  for i in [0:300000000] do\n    a := a.push i\n  return a\n#eval big.size'},{'id':'c4','code':'theorem t4 : 2+2=4 := by rfl'},{'id':'c5','code':'theorem t5 : True := by trivial'}]; pathlib.Path('/tmp/oom5.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows)); print('wrote',len(rows))" 
 
           "$ROOT/venv/bin/python" kimina_batch.py --base http://127.0.0.1:8000 --input /tmp/oom5.jsonl --out test/oom_recovery.jsonl --timeout 120 --batch-size 1 --max-retries 1 --restart-on-crash --server-restart-cmd /tmp/restart_kimina.sh 2> test/oom_recovery_summary.json || true
 
