@@ -237,6 +237,7 @@ def call_server(base: str, body: dict[str, Any], timeout_s: float = 60.0):
     except Exception as e:
         return None, str(e)
 
+SUSPECT_STATUSES = {STATUS_OOM, STATUS_INFRA_ERROR, STATUS_TIMEOUT}
 SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","repl_no_output_likely_oom","repl_no_output_exit","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
 
 def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1) -> dict[str, Any]:
