@@ -6,6 +6,6 @@
 {"id":"type1","code":"theorem bad : 1 = 2 := by rfl"}
 {"id":"multi_err","code":"theorem t5 : True := by exact Foo.bar\n#check Bar.baz"}
 {"id":"warn_only","code":"def g (x : Nat) : Nat := 1"}
-{"id":"empty","code":""}
+{"id":"simp_ok","code":"theorem t6 : 0 = 0 := by simp"}
 {"id":"comments_only","code":"-- just a comment"}
 {"id":"sorry_in_string","code":"def s : String := \"sorry not a proof\""}

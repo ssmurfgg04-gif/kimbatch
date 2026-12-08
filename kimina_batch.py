@@ -9,13 +9,14 @@ Status enum (forward-compatible):
 
 Notes / limitations (ship with these understood):
 - sorry is NON-OK (incomplete proof). Kimina reports it as warning+sorries with no top-level error.
-- oom: emitted on explicit OOM signals (e.g. patch emits "likely OOM killed") OR best-effort when
-  REPL dies with no output (exit code present). Upstream Kimina without patch may still surface as
-  HTTP 500/infra_error in some paths; classification is best-effort, non-ok+recovery is the key guarantee.
+- oom: emitted on explicit OOM signals (e.g. patch emits "likely OOM killed") OR on positive-evidence
+  no-output REPL death (exit -9/-6/137/rlimit_as). Ambiguous no-output (exit=None/unknown) is classified
+  as infra_error/repl_no_output_exit (honest). Upstream without patch may surface as HTTP 500/infra_error.
 - kernel_reject is CONSERVATIVE/FUTURE-FACING (not fully exercised): defaults to elab_error unless
   explicit kernel markers are present and no elab markers are present. For bucket 1, "failed" is the
   key signal; the layer (kernel vs elaborator) is secondary.
-- peak_rss_mb is always null (Kimina does not provide it). Do not fake.
+- peak_rss_mb is null by default (rss_method=unavailable). With --rss-method vmrss it is a best-effort
+  batch-level Linux /proc VmRSS sample (not per-snippet, not precise).
 - Concurrency safety: relies on Kimina REPL-pool model (no concurrent lake env lean on one workspace).
 - Global budget is dispatch-side (coarse); in-flight batch may finish.
 """
@@ -95,11 +96,15 @@ def classify(resp: dict[str, Any]) -> tuple[str, str | None, str | None]:
         messages = []
     if not isinstance(messages, list):
         return STATUS_INFRA_ERROR, "invalid messages shape", "unrecognized_response_shape"
+    if any(not isinstance(m, dict) for m in messages):
+        return STATUS_INFRA_ERROR, "invalid message entry shape", "unrecognized_response_shape"
     sorries = payload.get("sorries")
     if sorries is None:
         sorries = []
     if not isinstance(sorries, list):
-        sorries = []
+        return STATUS_INFRA_ERROR, "invalid sorries shape", "unrecognized_response_shape"
+    if any(not isinstance(s, dict) for s in sorries):
+        return STATUS_INFRA_ERROR, "invalid sorry entry shape", "unrecognized_response_shape"
 
     has_error = any(isinstance(m, dict) and m.get("severity") == "error" for m in messages)
     has_sorry = len(sorries) > 0 or any(isinstance(m, dict) and "sorry" in _lower(m.get("data")) and m.get("severity") == "warning" for m in messages)
@@ -217,8 +222,10 @@ def post_check(base: str, snippets: list[dict[str, Any]], timeout: float, reuse:
     finally:
         stop.set()
         if sampler: sampler.join(timeout=1)
-    res['_peak_rss_mb'] = rss['peak_rss_mb'] if rss_method=='vmrss' else None
-    res['_rss_method'] = (rss.get('rss_method','unavailable') if sampler else 'unavailable')
+    # normalize to contract enum: unavailable|vmrss
+    raw = rss.get('rss_method','unavailable') if sampler else 'unavailable'
+    res['_rss_method'] = 'vmrss' if str(raw).startswith('vmrss') or str(raw).startswith('vmhwm') else 'unavailable'
+    res['_peak_rss_mb'] = rss.get('peak_rss_mb') if rss_method == 'vmrss' else None
     return res
 
 
@@ -240,7 +247,7 @@ def call_server(base: str, body: dict[str, Any], timeout_s: float = 60.0):
 SUSPECT_STATUSES = {STATUS_OOM, STATUS_INFRA_ERROR, STATUS_TIMEOUT}
 SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","repl_no_output_likely_oom","repl_no_output_exit","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
 
-def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1) -> dict[str, Any]:
+def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1, peak_rss_mb: Any=None) -> dict[str, Any]:
     if resp is None:
         status = status_override or STATUS_INFRA_ERROR
         detail = err_override
@@ -253,13 +260,23 @@ def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_
         status, detail, cause = classify(resp)
         if status_override:
             status, detail, cause = status_override, (err_override or detail), (cause_override or cause)
-        wall_s = resp.get("time")
+        wall_s = resp.get("time") if isinstance(resp, dict) else None
         wall_ms = int(wall_s*1000) if isinstance(wall_s,(int,float)) else None
-        raw_error = resp.get("error")
-        payload = resp.get("response") or {}
-        msgs = payload.get("messages") or []
-        messages_summary = [{"severity":m.get("severity"),"data":(m.get("data") or "")[:240]} for m in msgs[:5]] or None
-        diag = resp.get("diagnostics") or {}
+        raw_error = resp.get("error") if isinstance(resp, dict) else None
+        payload = resp.get("response") if isinstance(resp, dict) else None
+        if not isinstance(payload, dict):
+            payload = {}
+        msgs = payload.get("messages")
+        if not isinstance(msgs, list):
+            msgs = []
+        safe_msgs = []
+        for m in msgs[:5]:
+            if isinstance(m, dict):
+                safe_msgs.append({"severity":m.get("severity"),"data":(str(m.get("data") or ""))[:240]})
+        messages_summary = safe_msgs or None
+        diag = resp.get("diagnostics") if isinstance(resp, dict) else None
+        if not isinstance(diag, dict):
+            diag = {}
         repl_uuid = diag.get("repl_uuid")
     rec = {
         "schema_version": "1.0.0",
@@ -268,7 +285,7 @@ def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_
         "status": status,
         "likely_cause": cause,
         "wall_ms": wall_ms,
-        "peak_rss_mb": None,  # best-effort Linux /proc VmHWM; null if unavailable
+        "peak_rss_mb": (peak_rss_mb if (rss_method=='vmrss' and isinstance(peak_rss_mb, (int,float))) else None),
         "rss_method": rss_method or "unavailable",
         "cache": {"reuse": bool(item.get("reuse", True))},
         "error": raw_error[:500] if isinstance(raw_error,str) else raw_error,
@@ -440,6 +457,7 @@ def main():
         if budget_exceeded():
             for r in work[i:]:
                 emit(normalize_item(r, None, status_override=STATUS_BUDGET_EXCEEDED, err_override="global wall budget exceeded", cause_override="global_wall_budget", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
+            aborted = True
             abort_reason = "budget_exceeded"
             break
 
@@ -462,7 +480,7 @@ def main():
                 if args.early_abort:
                     aborted = True
                     abort_reason = "early_abort"
-                    rest = [x for x in batch[batch.index(it)+1:]] + work[i:]
+                    rest = list(to_send) + [x for x in batch[batch.index(it)+1:]] + work[i:]
                     for r in rest:
                         emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
                     work = []
@@ -476,7 +494,7 @@ def main():
                 if args.early_abort:
                     aborted = True
                     abort_reason = "early_abort"
-                    rest = [x for x in batch[batch.index(it)+1:]] + work[i:]
+                    rest = list(to_send) + [x for x in batch[batch.index(it)+1:]] + work[i:]
                     for r in rest:
                         emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
                     work = []
@@ -490,7 +508,7 @@ def main():
                 if args.early_abort:
                     aborted = True
                     abort_reason = "early_abort"
-                    rest = [x for x in batch[batch.index(it)+1:]] + work[i:]
+                    rest = list(to_send) + [x for x in batch[batch.index(it)+1:]] + work[i:]
                     for r in rest:
                         emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
                     work = []
@@ -510,6 +528,7 @@ def main():
         if budget_exceeded():
             for r in to_send + work[i:]:
                 emit(normalize_item(r, None, status_override=STATUS_BUDGET_EXCEEDED, err_override="global wall budget exceeded", cause_override="global_wall_budget", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
+            aborted = True
             abort_reason = "budget_exceeded"
             break
 
@@ -528,7 +547,7 @@ def main():
         rss_method = args.rss_method if not args.no_rss else 'unavailable'
         while attempts < max_attempts:
             attempts += 1
-            body = {"snippets": snippets, "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": all(bool(it.get("reuse", True)) for it in to_send), "max_retries": 0}
+            body = {"snippets": snippets, "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": all(bool(it.get("reuse", True)) for it in to_send), "max_retries": 0, "repl_exe": (None if args.no_rss else args.repl_exe), "rss_method": args.rss_method}
             res, last_err = call_server(args.base, body, timeout_s=max(30, args.timeout + 30))
             if last_err is None and res and isinstance(res.get("results"), list):
                 rss_method = res.get("_rss_method") or rss_method or 'unavailable'
@@ -565,15 +584,15 @@ def main():
             sid = f"__idx_{it['_idx']}__"
             resp = results_by_sid.get(sid)
             if resp is None:
-                rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override="missing result from server", cause_override="missing_result", rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts)
+                rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override="missing result from server", cause_override="missing_result", rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'))
             else:
-                rec = normalize_item(it, resp, rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts)
+                rec = normalize_item(it, resp, rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'))
 
             # Per-candidate retry on suspect crash (single snippet, fresh request)
             if should_retry(rec, attempts - 1) and max_attempts > 1:
                 cause = rec.get('likely_cause')
                 do_restart(cause or rec.get('status'))
-                body2 = {"snippets": [{"id": sid, "code": it.get("code", ""), "reuse": False}], "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": False, "max_retries": 0}
+                body2 = {"snippets": [{"id": sid, "code": it.get("code", ""), "reuse": False}], "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": False, "max_retries": 0, "repl_exe": (None if args.no_rss else args.repl_exe), "rss_method": args.rss_method}
                 res2, err2 = call_server(args.base, body2, timeout_s=max(30, args.timeout + 30))
                 retried = attempts + 1
                 if err2 is None and res2 and isinstance(res2.get("results"), list):
@@ -584,7 +603,7 @@ def main():
                         rec['recovered'] = False
                         rec['likely_cause'] = rec.get('likely_cause') or 'missing_result_after_retry'
                     else:
-                        rec2 = normalize_item(it, resp2, rss_method=res2.get('_rss_method') or rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=retried)
+                        rec2 = normalize_item(it, resp2, rss_method=res2.get('_rss_method') or rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=retried, peak_rss_mb=(res2 or {}).get('_peak_rss_mb'))
                         rec2['recovered'] = (rec2['status'] == STATUS_OK)
                         rec = rec2
                 else:

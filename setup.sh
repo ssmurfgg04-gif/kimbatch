@@ -2,7 +2,7 @@
 set -euo pipefail
 # Bootstrap for local Kimina+REPL wrapper (Linux x86_64).
 # Prereqs (must exist): git, curl, python3, python3-venv, build-essential/clang toolchain, pkg-config, libssl-dev.
-# Not a clean-box-verified install in this repo's CI logs; see LIMITATIONS.md.
+# Gate A clean-box verified on ubuntu-24.04 (GitHub Actions); see LIMITATIONS.md / test/setup_verify.log.
 
 MODE="install"
 if [[ "${1:-}" == "--check" ]]; then MODE="check"; fi

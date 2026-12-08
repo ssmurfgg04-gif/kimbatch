@@ -16,8 +16,8 @@ Per-candidate JSONL record (one per line):
   - `unsafe_rejected` — rejected locally by `--reject-eval` heuristic (not sent to server)
 - `likely_cause`: stable reason token (see `LIKELY_CAUSE.md`)
 - `detail` / `error`: human detail (may be null)
-- `wall_ms`: wrapper-observed wall time for the batch call
-- `peak_rss_mb`: best-effort sampled peak RSS in MB (null when unavailable; default `rss_method=unavailable`)
+- `wall_ms`: server-reported per-snippet wall time (ms) when available; null otherwise (not wrapper batch wall)
+- `peak_rss_mb`: best-effort batch-level sampled peak RSS in MB (Linux /proc VmHWM) when `rss_method=vmrss`; null when unavailable/default. Not per-snippet.
 - `rss_method`: `unavailable` (default) or `vmrss` (best-effort Linux `/proc` sampling)
 - `oom_available`: whether runner declared patched Kimina via `KIMINA_OOM_PATCH=1`
 - `recovered`: `true` **only when the final status is `ok` after a retry** (`attempts > 1`). A retried non-ok stays `false`.
