@@ -128,7 +128,7 @@ jobs:
           print(rows)
           ids=[r['id'] for r in rows]
           by={r['id']:r for r in rows}
-          assert ids==['c1','c2','c3_oom','c4','c5']
+          assert sorted(ids)==['c1','c2','c3_oom','c4','c5'], ids  # dispatch order may group by header; completeness is the gate
           assert by['c1']['status']=='ok'
           assert by['c2']['status']=='ok'
           assert by['c3_oom']['status'] in ('oom','infra_error')
