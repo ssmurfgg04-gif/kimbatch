@@ -1,37 +1,34 @@
-# Threat Model
+# Threat model / isolation
 
-**This tool does not sandbox candidate code. Candidates run with the full privileges of the user running the Lean REPL/Kimina server. Only use on AI-generated proofs from a trusted generator you control. Do not point this at untrusted input without isolation.**
+**This tool does not provide container-grade sandboxing. Candidates run as the user running the Lean REPL/Kimina server. Intended for AI-generated proofs from a trusted generator in a controlled environment. Do not point at arbitrary untrusted input without isolation.**
 
-## Isolation status (honest)
+## What is proven
 
-- **Docker image:** NOT built/tested in this session (`Dockerfile` is an untested skeleton; do not use as a security boundary).
-- **systemd-run recipe:** tested on this host (Linux, systemd available) — see `test/isolation_test.log`. `PrivateNetwork=yes` blocked outbound network; `MemoryMax` enforced. This is a process-level containment recipe, not a full container security boundary.
+- **Memory limit (proven):** Kimina/REPL `MAX_REPL_MEM` (RLIMIT_AS). Gate B forced a large-alloc REPL death under 8G; wrapper recovered and next candidates succeeded (`test/oom_recovery.log`).
+- **Network isolation (local test only):** `systemd-run --user -p PrivateNetwork=yes` blocked outbound curl on the dev host (`test/isolation_test.log`). The same check was **not enforced** on the GitHub Actions runner (curl succeeded; `test/sandbox_test.log`). Treat as host-dependent.
 
-## Why it matters
-
-Kimina executes snippets via a Lean REPL (`lake env repl`). Candidates can execute code at check time: `#eval`/IO, `#run`/`run_cmd`, `native_decide`, `unsafe`. Demonstrated: `#eval (IO.sleep 5000 : IO Unit)` executed and timed out.
-
-## Tested systemd-run recipe (Linux/systemd)
+## Recommended process-level recipe (best-effort)
 
 ```bash
-systemd-run --scope --user \
+systemd-run --user --pipe \
   -p MemoryMax=2G -p PrivateNetwork=yes \
-  -p PrivateTmp=yes -p NoNewPrivileges=yes \
-  -- /path/to/venv/bin/python -m server
+  -p ProtectHome=read-only -p PrivateTmp=true -p NoNewPrivileges=yes \
+  -- python3 kimina_batch.py --base http://127.0.0.1:8000 \
+     --input candidates.jsonl --out results.jsonl --timeout 30
 ```
 
-Verify (recorded in `test/isolation_test.log`): a candidate doing `curl https://example.com` fails under `PrivateNetwork=yes`; memory cap kills over-limit work.
+This is a process-level hardening recipe, not a full container security boundary. Verify enforcement on your host.
 
-## Docker (reference only, UNTESTED)
+## Optional stronger isolation (not CI-verified)
 
 ```bash
-# UNTESTED - do not treat as verified
 docker run --rm --network=none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=1g \
-  --cpus=2 --memory=8g -p 8000:8000 kimina-batchcheck
+  --memory=2g --cpus=2 --pids-limit=256 \
+  -v "$PWD":/work:ro -w /work <image> python3 kimina_batch.py ...
 ```
 
-## `--reject-eval` (best-effort heuristic)
+Dockerfile is not shipped as verified; if you use Docker, build and test it yourself.
 
-`kimina_batch.py --reject-eval` rejects candidates containing `#eval`, `#run`, `native_decide`, `unsafe`, `IO.Process`, etc. **Off by default. Not a sandbox.** String scan can miss indirect/obfuscated cases and may reject legitimate proofs.
+## Heuristic prefilter (not a sandbox)
 
-**No isolation is shipped as a verified container. If you cannot use the tested systemd-run recipe, do not run untrusted candidates.**
+`kimina_batch.py --reject-eval` rejects candidates containing `#eval`, `#run_cmd`, `run_cmd`, `native_decide`, `unsafe`, `IO.Process`, etc. **Off by default. Not a sandbox.** String scan can miss indirect/obfuscated cases and may reject legitimate proofs.

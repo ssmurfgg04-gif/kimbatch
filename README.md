@@ -63,8 +63,8 @@ Expected output (one JSON object per line):
 - 1-REPL strict kill attribution (PID-guarded): structured `infra_error`, next batch succeeds (`test/strict_kill_test.py`).
 
 **Known limits (not hidden):**
-- OOM classification best-effort (this run: `infra_error/json_decode_fail_or_repl_died`, recovered); non-ok+recovery proven.
-- No full sandbox for arbitrary untrusted input (network isolation + RLIMIT_AS tested; no PID/fs/container isolation). See `THREAT_MODEL.md`.
+- OOM/crash classification best-effort (`oom` or `infra_error` depending on death signal); non-ok + recovery proven.
+- No full sandbox for arbitrary untrusted input (RLIMIT_AS proven; network/cgroup isolation host-dependent). See `THREAT_MODEL.md`.
 - `kernel_reject` reserved/not emitted; concurrent UUID->PID attribution limited; `peak_rss_mb` unavailable by default.
 - Upstream OOM patch: https://github.com/project-numina/kimina-lean-server/pull/80
 
@@ -74,7 +74,7 @@ See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL
 
 - No GPU path / kernel speedup / verified evaluator.
 - No standalone verifier (wraps Kimina) and no worktree isolation.
-- No sandbox for arbitrary untrusted candidates.
+- No container-grade sandbox for arbitrary untrusted candidates (RLIMIT_AS proven; network/cgroup isolation host-dependent).
 - No "prove-everything" claim beyond what logs show.
 
 ## Evidence (logs)

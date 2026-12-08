@@ -10,10 +10,11 @@
 v1.0.0 is defensible for **trusted AI-generated Lean 4 candidates in a controlled environment**: typed batch checking, budget/early-abort, sorry/admit non-ok, structured crash handling, and demonstrated recovery. It is **not** a sandboxed verifier for arbitrary untrusted input.
 
 ## Remaining limits
-- **OOM classification is best-effort.** The demonstrated forced-death case was classified as `infra_error` / `json_decode_fail_or_repl_died` (recovered), not the `oom` status. The non-ok + recovery behavior is proven; the label can vary by death mode. Upstream patch improves structured reporting: https://github.com/project-numina/kimina-lean-server/pull/80 (`patches/kimina-oom-signal.patch`).
-- **No full sandbox.** Network isolation and RLIMIT_AS memory cap were tested; there is no PID/filesystem/container isolation guarantee. Do not run arbitrary untrusted candidates. See `THREAT_MODEL.md`.
+- **OOM/crash classification is best-effort.** The wrapper emits `oom` on explicit OOM signals or when the REPL dies with no output (`exit=` present); some death modes may still surface as `infra_error`. The key guarantee is non-ok + recovery, which is proven (Gate B). Upstream patch (PR open): https://github.com/project-numina/kimina-lean-server/pull/80 (`patches/kimina-oom-signal.patch`, applied by `setup.sh`).
+- **No full sandbox.** RLIMIT_AS memory cap is proven (Gate B). Network isolation / cgroup `MemoryMax` are host-dependent and were **not enforced** on the GitHub Actions runner (`test/sandbox_test.log`); local network block was observed earlier (`test/isolation_test.log`). No PID/filesystem/container isolation guarantee. Do not run arbitrary untrusted candidates. See `THREAT_MODEL.md`.
 - **`peak_rss_mb` default is null (`rss_method=unavailable`).** Optional `--rss-method vmrss` is best-effort Linux `/proc` sampling; no precise per-snippet constant.
 - **`kernel_reject` is reserved/not emitted** (mapped to `elab_error`). `sorry`/`admit` are non-ok.
 - **Concurrent UUID->PID attribution limited** (Kimina API does not expose per-request REPL PID).
 - **Invalid UTF-8 / invalid JSON input lines** are recorded as `infra_error` (`input_load_error`), not silently dropped.
 - **No worktree isolation / no standalone verifier** (wrapper over Kimina REPL pool).
+- **Upstream dependency:** local OOM patch is required until the upstream PR is merged; `setup.sh` applies it.

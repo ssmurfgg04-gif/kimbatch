@@ -9,10 +9,9 @@ Status enum (forward-compatible):
 
 Notes / limitations (ship with these understood):
 - sorry is NON-OK (incomplete proof). Kimina reports it as warning+sorries with no top-level error.
-- oom is RESERVED/FORWARD-COMPAT: upstream Kimina does not emit a clean OOM status; OOM often
-  surfaces as REPL crash / HTTP 500 / JSON-decode failure. This wrapper classifies as oom only when
-  an explicit OOM signal is present (e.g. local server patch emits "likely OOM killed"). Otherwise it
-  returns infra_error with likely_cause for actionability.
+- oom: emitted on explicit OOM signals (e.g. patch emits "likely OOM killed") OR best-effort when
+  REPL dies with no output (exit code present). Upstream Kimina without patch may still surface as
+  HTTP 500/infra_error in some paths; classification is best-effort, non-ok+recovery is the key guarantee.
 - kernel_reject is CONSERVATIVE/FUTURE-FACING (not fully exercised): defaults to elab_error unless
   explicit kernel markers are present and no elab markers are present. For bucket 1, "failed" is the
   key signal; the layer (kernel vs elaborator) is secondary.
@@ -47,6 +46,8 @@ def likely_cause(err: Any, resp: dict[str,Any]|None) -> str|None:
         return None
     if any(s in e for s in OOM_SIGNALS):
         return "repl_crash_after_large_alloc_or_oom_signal"
+    if "produced no output" in e and "exit=" in e:
+        return "repl_no_output_likely_oom"
     if "json decode" in e or "no output" in e:
         return "json_decode_fail_or_repl_died"
     if "http error 500" in e:
@@ -71,8 +72,11 @@ def classify(resp: dict[str, Any]) -> tuple[str, str | None, str | None]:
         if any(s in err_l for s in TIMEOUT_SIGNALS):
             return STATUS_TIMEOUT, err, "timeout"
         if any(s in err_l for s in OOM_SIGNALS):
-            # only emitted on explicit signal; upstream Kimina usually won't produce this
+            # explicit OOM signal (patch or runtime message)
             return STATUS_OOM, err, "repl_crash_after_large_alloc_or_oom_signal"
+        if "produced no output" in err_l and "exit=" in err_l:
+            # best-effort: REPL died with no JSON output (common OOM/RLIMIT/SIGKILL path)
+            return STATUS_OOM, err, "repl_no_output_likely_oom"
         return STATUS_INFRA_ERROR, err, likely_cause(err, resp)
 
     has_error = any(m.get("severity") == "error" for m in messages)
@@ -195,7 +199,7 @@ def post_check(base: str, snippets: list[dict[str, Any]], timeout: float, reuse:
     res['_rss_method'] = (rss.get('rss_method','unavailable') if sampler else 'unavailable')
     return res
 
-SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
+SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","repl_no_output_likely_oom","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
 
 def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1) -> dict[str, Any]:
     if resp is None:
