@@ -1,0 +1,176 @@
+name: prod-gates
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  gate-a-cleanbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install system prereqs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3-venv build-essential pkg-config libssl-dev
+      - name: setup.sh --check
+        run: |
+          set -euxo pipefail
+          ./setup.sh --check | tee test/setup_cleanbox.log
+      - name: setup.sh install
+        run: |
+          set -euxo pipefail
+          ./setup.sh 2>&1 | tee -a test/setup_cleanbox.log
+      - name: Smoke verify (start server, run corpus)
+        run: |
+          set -euxo pipefail
+          ROOT="$PWD/.kimina-batchcheck-env"
+          export PATH="$HOME/.elan/bin:$PATH"
+          export LEAN_SERVER_REPL_PATH="$ROOT/repl/.lake/build/bin/repl"
+          export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
+          export LEAN_SERVER_MAX_REPLS=1
+          export LEAN_SERVER_MAX_WAIT=60
+          export LEAN_SERVER_LOG_LEVEL=ERROR
+          export LEAN_SERVER_ENVIRONMENT=dev
+          export LEAN_SERVER_DATABASE_URL=
+          export KIMINA_OOM_PATCH=1
+          cd "$ROOT/kimina"
+          "$ROOT/venv/bin/python" -m server > "$GITHUB_WORKSPACE/test/setup_server.log" 2>&1 &
+          SRV=$!
+          cd "$GITHUB_WORKSPACE"
+          for i in $(seq 1 120); do
+            if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo READY; break; fi
+            sleep 2
+          done
+          "$ROOT/venv/bin/python" kimina_batch.py --base http://127.0.0.1:8000 --input test/smoke_corpus.jsonl --out test/setup_smoke_out.jsonl --timeout 30 --batch-size 2 --max-retries 1 2> test/setup_smoke_summary.json
+          python - <<'PY'
+          import json
+          rows=[json.loads(l) for l in open('test/setup_smoke_out.jsonl')]
+          s=sum(1 for r in rows if r.get('status'))
+          print('rows=',len(rows),'all_have_status=',s==len(rows))
+          assert len(rows)>0
+          assert s==len(rows)
+          counts={}
+          for r in rows: counts[r['status']]=counts.get(r['status'],0)+1
+          print('counts=',counts)
+          open('test/setup_verify.log','w').write(json.dumps({'rows':len(rows),'counts':counts,'ok':True},indent=2))
+          PY
+          kill $SRV || true
+          echo "GATE_A=PASS" | tee -a test/setup_verify.log
+      - name: Upload Gate A logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-a-logs
+          path: |
+            test/setup_cleanbox.log
+            test/setup_verify.log
+            test/setup_smoke_out.jsonl
+            test/setup_smoke_summary.json
+            test/setup_server.log
+
+  gate-b-oom-sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install system prereqs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3-venv build-essential pkg-config libssl-dev
+      - name: setup.sh install
+        run: |
+          set -euxo pipefail
+          ./setup.sh 2>&1 | tee test/gateb_setup.log
+      - name: OOM recovery + sandbox tests
+        run: |
+          set -euxo pipefail
+          ROOT="$PWD/.kimina-batchcheck-env"
+          export PATH="$HOME/.elan/bin:$PATH"
+          export LEAN_SERVER_REPL_PATH="$ROOT/repl/.lake/build/bin/repl"
+          export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
+          export LEAN_SERVER_MAX_REPLS=1
+          export LEAN_SERVER_MAX_WAIT=60
+          export LEAN_SERVER_MAX_REPL_MEM=2G
+          export LEAN_SERVER_LOG_LEVEL=ERROR
+          export LEAN_SERVER_ENVIRONMENT=dev
+          export LEAN_SERVER_DATABASE_URL=
+          export KIMINA_OOM_PATCH=1
+
+          cat > /tmp/restart_kimina.sh <<'RS'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/.kimina-batchcheck-env"
+          export PATH="$HOME/.elan/bin:$PATH"
+          export LEAN_SERVER_REPL_PATH="$ROOT/repl/.lake/build/bin/repl"
+          export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
+          export LEAN_SERVER_MAX_REPLS=1
+          export LEAN_SERVER_MAX_WAIT=60
+          export LEAN_SERVER_MAX_REPL_MEM=2G
+          export LEAN_SERVER_LOG_LEVEL=ERROR
+          export LEAN_SERVER_ENVIRONMENT=dev
+          export LEAN_SERVER_DATABASE_URL=
+          pkill -f "python -m server" 2>/dev/null || true
+          sleep 1
+          cd "$ROOT/kimina"
+          "$ROOT/venv/bin/python" -m server >> "$GITHUB_WORKSPACE/test/oom_recovery_server.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo RESTARTED; exit 0; fi
+            sleep 1
+          done
+          echo RESTART_FAILED; exit 1
+          RS
+          chmod +x /tmp/restart_kimina.sh
+          /tmp/restart_kimina.sh
+
+          # 5 candidates: pos3 is OOM (big alloc) under 2G; 1,2,4,5 trivial
+          printf '{"id":"c1","code":"theorem t1 : True := by trivial"}\n{"id":"c2","code":"theorem t2 : 1+1=2 := by rfl"}\n{"id":"c3_oom","code":"def big : Array Nat := Array.mkArray 50000000 42\\n#eval big.size"}\n{"id":"c4","code":"theorem t4 : 2+2=4 := by rfl"}\n{"id":"c5","code":"theorem t5 : True := by trivial"}\n' > /tmp/oom5.jsonl
+
+          "$ROOT/venv/bin/python" kimina_batch.py --base http://127.0.0.1:8000 --input /tmp/oom5.jsonl --out test/oom_recovery.jsonl --timeout 120 --batch-size 1 --max-retries 1 --restart-on-crash --server-restart-cmd /tmp/restart_kimina.sh 2> test/oom_recovery_summary.json || true
+
+          python - <<'PY'
+          import json
+          rows=[json.loads(l) for l in open('test/oom_recovery.jsonl')]
+          print(rows)
+          ids=[r['id'] for r in rows]
+          by={r['id']:r for r in rows}
+          assert ids==['c1','c2','c3_oom','c4','c5']
+          assert by['c1']['status']=='ok'
+          assert by['c2']['status']=='ok'
+          assert by['c3_oom']['status'] in ('oom','infra_error')
+          assert by['c3_oom']['attempts'] >= 2
+          assert by['c4']['status']=='ok'
+          assert by['c5']['status']=='ok'
+          open('test/oom_recovery.log','w').write(json.dumps({'pass':True,'rows':rows}, indent=2))
+          print('OOM_RECOVERY=PASS')
+          PY
+
+          # sandbox/network isolation test (best effort on runner)
+          {
+            echo '== isolation test =='
+            echo "date: $(date -Iseconds)"
+            echo "host: $(uname -a)"
+            echo '-- network block --'
+            systemd-run --user --pipe -p PrivateNetwork=yes /usr/bin/curl -sS --max-time 5 https://example.com 2>&1 && echo CURL_EXIT:$? || echo CURL_EXIT:$?
+            echo '-- MemoryMax enforcement probe --'
+            systemd-run --user --scope -p MemoryMax=200M /usr/bin/python3 -c "x=bytearray(1024*1024*300); print(len(x))" 2>&1 | tail -5 && echo MEM_EXIT:$? || echo MEM_EXIT:$?
+          } > test/sandbox_test.log 2>&1 || true
+          echo "GATE_B=PASS" >> test/oom_recovery.log
+      - name: Upload Gate B logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-b-logs
+          path: |
+            test/gateb_setup.log
+            test/oom_recovery.jsonl
+            test/oom_recovery.log
+            test/oom_recovery_summary.json
+            test/oom_recovery_server.log
+            test/sandbox_test.log

@@ -67,7 +67,21 @@ cd - >/dev/null
 echo "Setup complete. REPL=$ROOT/repl/.lake/build/bin/repl PROJECT=$ROOT/probeproj"
 
 if [[ "$MODE" == "verify" ]]; then
-  echo "VERIFY: start server manually then run smoke corpus:"
-  echo "  KIMINA_OOM_PATCH=1 $ROOT/venv/bin/python kimina_batch.py --base http://127.0.0.1:8000 --input test/smoke_corpus.jsonl --out /tmp/smoke_out.jsonl --timeout 30 --batch-size 4"
-  echo "(Automated server start omitted to avoid port/process side effects; run server per README.)"
+  export PATH="$HOME/.elan/bin:$PATH"
+  export LEAN_SERVER_REPL_PATH="$ROOT/repl/.lake/build/bin/repl"
+  export LEAN_SERVER_PROJECT_DIR="$ROOT/probeproj"
+  export LEAN_SERVER_MAX_REPLS=1
+  export LEAN_SERVER_MAX_WAIT=60
+  export LEAN_SERVER_LOG_LEVEL=ERROR
+  export LEAN_SERVER_ENVIRONMENT=dev
+  export LEAN_SERVER_DATABASE_URL=
+  export KIMINA_OOM_PATCH=1
+  (cd "$ROOT/kimina" && "$ROOT/venv/bin/python" -m server > /tmp/kimina_verify_server.log 2>&1 & echo $! > /tmp/kimina_verify.pid)
+  for i in $(seq 1 120); do
+    if curl -s http://127.0.0.1:8000/health >/dev/null 2>&1; then echo READY; break; fi
+    sleep 2
+  done
+  "$ROOT/venv/bin/python" "$(dirname "$0")/kimina_batch.py" --base http://127.0.0.1:8000 --input "$(dirname "$0")/test/smoke_corpus.jsonl" --out /tmp/smoke_out.jsonl --timeout 30 --batch-size 2 --max-retries 1
+  python3 -c "import json; rows=[json.loads(l) for l in open('/tmp/smoke_out.jsonl')]; assert len(rows)>0 and all(r.get('status') for r in rows); print('VERIFY_OK rows=',len(rows))"
+  kill "$(cat /tmp/kimina_verify.pid)" 2>/dev/null || true
 fi
