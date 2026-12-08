@@ -1,0 +1,12 @@
+machine: Lenovo T480 local workstation (AWS c7i.2xlarge spot not used: personal account Free Tier blocks c7i; user directed local run 2026-12-08)
+instance type: N/A (local)
+region: N/A (local)
+spot price: $0 (local power only)
+spend cap status: $0 spent; no AWS instance launched for this benchmark (one earlier c7i.2xlarge spot launch attempt on personal account was rejected by AWS Free Tier eligibility, no charge)
+
+os: CachyOS
+cpu: CPU(s):                                  8 | Model name:                              Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz | Thread(s) per core:                      2 | Core(s) per socket:                      4 | Socket(s):                               1 | NUMA node0 CPU(s):                       0-7
+memory: total        used        free      shared  buff/cache   available | Mem:           15852        5358        6068         781        5544       10493
+lean: Lean (version 4.34.1, x86_64-unknown-linux-gnu, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)
+total        used        free      shared  buff/cache   available
+Mem:           15852        5358        6068         781        5544       10493

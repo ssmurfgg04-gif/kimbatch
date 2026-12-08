@@ -1,0 +1,112 @@
+stratified sample manifest
+seed: 20261208
+method: sort post-exclusion files by (line_count, relpath); bottom quartile indices [0,N//4), middle [N//4,3N//4), top [3N//4,N); python random.Random(seed).sample per stratum
+total .lean files in repo: 163097
+PadicHodge path files: 4921
+excluded modules (PadicHodge family + transitive importers): 5809 (importers beyond family: 888)
+post-exclusion files: 157288
+target post-exclusion (brief): 162170; delta: -4882
+strata sizes bottom/middle/top: 39322/78644/39322
+sample composition: 50 bottom quartile, 30 middle two quartiles, 20 top quartile
+sample file list sha256 (sorted relpaths, newline-joined): e3abf142829e939f9d8f6f002ea1ef456608aed1643f2f9ae03c8e2e2b56ea4d
+--- sample files (relpath | lines | stratum) ---
+lean/OAI/Algebra/FiniteTensor/SeparatedForms.lean | 274 | top
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/Affine/CoordinateLocalization.lean | 41 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/BoundedModuli/YonedaPoints.lean | 26 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/LineBundle/FramePresentation.lean | 54 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/LineBundle/TensorBaseChange.lean | 59 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/LineBundle/TensorCoherence.lean | 47 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/Over/AffineCoverLifts.lean | 42 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/Smooth/Support.lean | 35 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/ReferenceFamily/Affine/PresentationRegularSections.lean | 59 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/ReferenceFamily/BiextensionChernIdentity.lean | 50 | bottom
+lean/OAI/AlgebraicGeometry/AbelianModuli/ReferenceFamily/Dual/OpenMapLaws.lean | 31 | bottom
+lean/OAI/AlgebraicGeometry/AbelianScheme/IsogenyQuotient/PicardImage/ProductNaturality.lean | 69 | middle
+lean/OAI/AlgebraicGeometry/Comparison/Betti/PointModulePushforward.lean | 96 | middle
+lean/OAI/AlgebraicGeometry/Crystalline/Cohomology/Module/LargeLimitReflection.lean | 41 | bottom
+lean/OAI/AlgebraicGeometry/CycleClass/Thom/TorAlgebra/ExactLength.lean | 77 | middle
+lean/OAI/AlgebraicGeometry/DivisorClass/Chern/Rational/CochainForget.lean | 54 | bottom
+lean/OAI/AlgebraicGeometry/Divisors/LineBundles/Symmetric/BasisCover.lean | 52 | bottom
+lean/OAI/AlgebraicGeometry/HilbertScheme/Presentations/Intrinsic/GraphTupleRepresentation.lean | 46 | bottom
+lean/OAI/AlgebraicGeometry/HilbertScheme/Presentations/Proper/AdicIdealContainment.lean | 50 | bottom
+lean/OAI/AlgebraicGeometry/HodgeConjecture/DegreeTwo/PairIntrinsicTraceDimension.lean | 57 | bottom
+lean/OAI/AlgebraicGeometry/IntersectionTheory/ProjectionFormula/Support/FractionIdentity.lean | 43 | bottom
+lean/OAI/AlgebraicGeometry/PELModuli/IntegralModel/ConstructionWordComparison.lean | 32 | bottom
+lean/OAI/AlgebraicGeometry/PELModuli/IntegralModel/Integral/TestHilbertPolynomial.lean | 53 | bottom
+lean/OAI/AlgebraicGeometry/Picard/PoincareBundle/Bilinear/Transport.lean | 64 | middle
+lean/OAI/AlgebraicGeometry/StableCoordinate/ZeroLocusInterface.lean | 158 | top
+lean/OAI/Analysis/BoundedHochschild/FixedFactorizationLimits.lean | 75 | middle
+lean/OAI/Analysis/CircleDomains/Rigidity/TraceBalloonDensity.lean | 106 | middle
+lean/OAI/Analysis/CircleDomains/Selection/PhysicalSubpaths.lean | 98 | middle
+lean/OAI/Analysis/CoulombIonization/FieldAnalysis/ExpectedPatchCenter.lean | 166 | top
+lean/OAI/Analysis/FreeWords/PartitionRefine.lean | 118 | middle
+lean/OAI/Analysis/FreeWords/VariableUltraBundle.lean | 92 | middle
+lean/OAI/Analysis/HenonEmden/Model.lean | 26 | bottom
+lean/OAI/Analysis/KadisonKastler/AdaptedMatrixRefinement.lean | 61 | bottom
+lean/OAI/Analysis/KadisonKastler/SimpleIrreducibleRepresentation.lean | 62 | bottom
+lean/OAI/Analysis/KadisonKastler/StateVectorNormComparison.lean | 62 | bottom
+lean/OAI/Analysis/KadisonKastler/UltrapowerExpectation.lean | 342 | top
+lean/OAI/Analysis/Laughlin/FiniteFlux/ComputeRow0117Batch23.lean | 37 | bottom
+lean/OAI/Analysis/LipschitzHilbert/Estimates/DyadicErrorProfile.lean | 75 | middle
+lean/OAI/Analysis/LipschitzHilbert/Estimates/RelativeExitEnergy.lean | 176 | top
+lean/OAI/Analysis/LipschitzHilbert/Fourier/FrequencyKernelTranslations.lean | 55 | bottom
+lean/OAI/Analysis/LipschitzHilbert/Packets/PacketDataAssignedTopFamily.lean | 117 | middle
+lean/OAI/Analysis/MutuallyUnbiased/MixedSemantics/SingleGroup15.lean | 1087 | top
+lean/OAI/Analysis/PDE/WaveEquation/Main.lean | 14 | bottom
+lean/OAI/Combinatorics/ContingencyTables/Sampling/UnitGraphEnergy.lean | 34 | bottom
+lean/OAI/Combinatorics/EditApproximation/Geometry/AlignedStates.lean | 112 | middle
+lean/OAI/Combinatorics/KMedian/Process/PhysicalPotential.lean | 209 | top
+lean/OAI/Combinatorics/Progressions/Dynamics/AllocatedProductRadiusBudget.lean | 59 | bottom
+lean/OAI/Combinatorics/Progressions/Geometry/ProductEquivTransport.lean | 173 | top
+lean/OAI/Combinatorics/Progressions/Linear/RationalTaggedSpanProjection.lean | 324 | top
+lean/OAI/Combinatorics/Progressions/Sampling/AllocatedFiniteModelGridCover.lean | 121 | middle
+lean/OAI/Combinatorics/UniformKServer/ActualAnchorDriftSum.lean | 49 | bottom
+lean/OAI/Computability/BinPacking/Machines/PackingJobCoverage.lean | 143 | middle
+lean/OAI/Computability/PerfectCompleteness/Machines/StoppedCleanOwnInputGeometry.lean | 78 | middle
+lean/OAI/Computability/QuantumFactoring/Primality.lean | 88 | middle
+lean/OAI/Geometry/Borsuk/Simplicial/NullHomotopyLocalModels.lean | 87 | middle
+lean/OAI/Geometry/ComplexBall/Fields.lean | 177 | top
+lean/OAI/Geometry/EinsteinFour/ChartMetricSmoothness.lean | 105 | middle
+lean/OAI/Geometry/RCD/Coordinates/RegularVolumeConvergence.lean | 26 | bottom
+lean/OAI/Geometry/RCD/Harmonic/HarmonicLevelMoment.lean | 90 | middle
+lean/OAI/Geometry/RCD/Metric/HausdorffAlmostCover.lean | 49 | bottom
+lean/OAI/Geometry/SurfaceImmersion/Geometry/LowerDimensionalImage.lean | 62 | bottom
+lean/OAI/Geometry/SurfaceImmersion/Whitney/QuadraticCrosscapPreparation.lean | 80 | middle
+lean/OAI/GroupTheory/PolycyclicRecognition/Algebra/NilpotentPolynomialOperations.lean | 40 | bottom
+lean/OAI/GroupTheory/PolycyclicRecognition/Finiteness/RationalCoefficientHomology.lean | 73 | middle
+lean/OAI/LinearAlgebra/MatrixMultiplication/JointExtraction/NativeGroupedEntropy.lean | 205 | top
+lean/OAI/MathematicalPhysics/Boltzmann/Branching/ReferenceHistoryMoments.lean | 1256 | top
+lean/OAI/MathematicalPhysics/ContinuumCoulomb/ManyBody/HubbardFormScale.lean | 82 | middle
+lean/OAI/MathematicalPhysics/ContinuumCoulomb/Nuclei/GaussGrid.lean | 39 | bottom
+lean/OAI/MathematicalPhysics/ContinuumCoulomb/Quantum/QuantumCrossingSize.lean | 45 | bottom
+lean/OAI/MathematicalPhysics/ContinuumCoulomb/Quantum/QuantumReferenceTensor.lean | 50 | bottom
+lean/OAI/MathematicalPhysics/ContinuumCoulomb/Reduction/TwoInputsHardness.lean | 32 | bottom
+lean/OAI/MathematicalPhysics/DefocusingNLS/Spectrum/SpectralChainFirstEquation.lean | 46 | bottom
+lean/OAI/NumberTheory/Catalan/FiniteMatrices/FixedGaussianZeroStep4.lean | 2613 | top
+lean/OAI/NumberTheory/Catalan/SecondBarrier/BarrierCaseTwoPointX1.lean | 549 | top
+lean/OAI/NumberTheory/CubicMoment/Estimates/LargestPrimeSelection.lean | 149 | top
+lean/OAI/NumberTheory/CubicMoment/Theta/CubicThetaPositiveStripRepresentative.lean | 112 | middle
+lean/OAI/NumberTheory/DirichletL/Descent/SlotAssignments.lean | 58 | bottom
+lean/OAI/NumberTheory/DirichletL/Eisenstein/CompactProfiles.lean | 693 | top
+lean/OAI/NumberTheory/Jacobsthal/Siegel/GlobalPivotValuationExponent.lean | 37 | bottom
+lean/OAI/NumberTheory/JointDickman/Amplification/AmplificationFairFeatures.lean | 55 | bottom
+lean/OAI/NumberTheory/JointDickman/Probability/GraphResidueNormalization.lean | 119 | middle
+lean/OAI/NumberTheory/Ostmann/Arithmetic/HistoryBulkActualUniversalPrincipalAlignmentPointFamily.lean | 67 | middle
+lean/OAI/NumberTheory/Ostmann/Arithmetic/MovingPatternLogGoodArithmetic.lean | 242 | top
+lean/OAI/NumberTheory/Ostmann/Arithmetic/SmoothPrimeComparison.lean | 59 | bottom
+lean/OAI/NumberTheory/Ostmann/Construction/ScheduledSpectatorProducts.lean | 39 | bottom
+lean/OAI/NumberTheory/Ostmann/HybridSieve/SamplingFamily.lean | 49 | bottom
+lean/OAI/NumberTheory/Ostmann/QuadraticCenter/ActualBiasedPopulationsBasic.lean | 55 | bottom
+lean/OAI/NumberTheory/Ostmann/Supply/CoverageMargin.lean | 43 | bottom
+lean/OAI/NumberTheory/Ostmann/ZeroDensity/DensityDyadicBlockCost.lean | 85 | middle
+lean/OAI/Probability/ClassicalON/AnnulusLabels.lean | 140 | middle
+lean/OAI/Probability/DilutedSpin/RootMapLaw.lean | 30 | bottom
+lean/OAI/Probability/FreeIsing/Critical/ResponseTimeEnergy.lean | 178 | top
+lean/OAI/Probability/FreeIsing/Trees/ResponseFieldBound.lean | 51 | bottom
+lean/OAI/Probability/GammaPassage/MeanNorm.lean | 104 | middle
+lean/OAI/Probability/InvariantIsing/Fields/VectorTerminalShift.lean | 40 | bottom
+lean/OAI/Probability/SKRatio/Quantization/BinParameters.lean | 150 | top
+lean/OAI/Probability/SLE/Gauge/CoverSchedule.lean | 99 | middle
+lean/OAI/Probability/SLE/Geometry/StrictRealLocalChart.lean | 44 | bottom
+lean/OAI/RepresentationTheory/UniversalSquare/Support/NumericalSupport.lean | 138 | middle
+lean/OAI/RepresentationTheory/VertexAlgebra/ModuleCommutatorBounds.lean | 146 | top

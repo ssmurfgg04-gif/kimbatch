@@ -1,0 +1,9 @@
+Class A/B measurement (post-exclusion population, project sources only, .lake excluded)
+project .lean modules: 163097
+post-exclusion files: 157288
+Class A (no OAI module reachable via in-repo imports): 9093
+Class B (>=1 OAI module reachable): 148195
+direct zero-OAI-import files in post: 9093
+elapsed_seconds: 46.8
+Class A external import roots (per file): Mathlib=8958, HodgeConjecture=218, Lean=110, PrimeNumberTheoremAnd=33, Std=11, all=3, FixedPointTheorems=3, Init=2, StrongPNT=2, SphereEversion=1, ClassFieldTheory=1, Schoenflies=1, Lake=1
+Class A list: class_a_files.txt (repo-relative paths)

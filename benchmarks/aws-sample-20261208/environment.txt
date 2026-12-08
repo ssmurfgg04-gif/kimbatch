@@ -1,0 +1,16 @@
+environment record (local T480 substitute for AWS, per user decision 2026-12-08)
+os: CachyOS
+cpu: CPU(s):                                  8 | Model name:                              Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz | Thread(s) per core:                      2 | Core(s) per socket:                      4 | Socket(s):                               1 | NUMA node0 CPU(s):                       0-7
+memory: total        used        free      shared  buff/cache   available | Mem:           15852        5358        6068         781        5544       10493
+lean: Lean (version 4.34.1, x86_64-unknown-linux-gnu, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)
+lake: Lake version 5.0.0-src+5045d00 (Lean version 4.34.1)
+probeproj lean-toolchain: leanprover/lean4:v4.34.1
+repl lean-toolchain: leanprover/lean4:v4.34.1
+repl binary exists: True
+python (venv interpreter): Python 3.12.16
+python note: uv-managed CPython 3.12.16 via PATH shim; system python3 is 3.14.10 and pinned numpy==2.3.1 has no cp314 wheel (setup Gate A friction, worked around, not a Lean pin issue)
+kimbatch commit: 5649e7f8699a664ca25f4b411251340670341d7b
+kimina commit (pinned by setup): KIMINA_COMMIT=fb2393de3461db35eda4c714e3fd21187e92ec90
+repl commit (override, targets v4.34.0; setup default 7cd717a targets v4.37.0-rc2 and fails to build on 4.34.1): 193cf4bb9a22bb3fc6d25774f0fe6a70db1fd6ee
+corpus commit: 4eaee87548250b2682affda7d05d947c05554bae (openai/math, lean/lean-toolchain leanprover/lean4:v4.34.1)
+setup: ./setup.sh with LEAN_TOOLCHAIN=leanprover/lean4:v4.34.1 REPL_COMMIT=193cf4bb9a22bb3fc6d25774f0fe6a70db1fd6ee; log test/setup_aws.log SETUP_EXIT=0 PATCH_APPLIED=1

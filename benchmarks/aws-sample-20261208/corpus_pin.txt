@@ -1,0 +1,3 @@
+commit: 4eaee87548250b2682affda7d05d947c05554bae
+lean-toolchain (lean/lean-toolchain): leanprover/lean4:v4.34.1
+source: https://github.com/openai/math archive tar.gz at pinned commit (codeload)

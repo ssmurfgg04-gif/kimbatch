@@ -1,0 +1,109 @@
+{
+  "id_set_equal": true,
+  "missing_ids": [],
+  "extra_ids": [],
+  "parallel_per_file_wall_s": {
+    "n": 100,
+    "median": 1.13,
+    "mean": 4.191,
+    "p90": 6.991,
+    "p99": 73.74,
+    "max": 97.291,
+    "min": 0.062
+  },
+  "parallel_wall_seconds": 309.243,
+  "serial_per_file_seconds": {
+    "n": 100,
+    "median": 13.295,
+    "mean": 15.843,
+    "p90": 20.332,
+    "p99": 52.906,
+    "max": 85.949,
+    "min": 9.55
+  },
+  "serial_total_seconds": 1584.328,
+  "speedup_workers4": 5.123,
+  "speedup_workers8": null,
+  "parallel_wall_w8_seconds": null,
+  "status_distribution": {
+    "sorry": 8,
+    "ok": 92
+  },
+  "status_distribution_w8": {},
+  "recovery_count": 0,
+  "n_parallel_records": 100,
+  "n_serial_files": 100,
+  "spot_check_ok": [
+    {
+      "id": "lean/OAI/GroupTheory/PolycyclicRecognition/Analysis/CompactSegmentLimit.lean",
+      "wall_ms": 1167,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 10.846
+    },
+    {
+      "id": "lean/OAI/AlgebraicGeometry/PELModuli/CMPoints/PointField.lean",
+      "wall_ms": 321,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 17.774
+    },
+    {
+      "id": "lean/OAI/Probability/LogConcave/OraclePrograms/RoutineKind.lean",
+      "wall_ms": 1487,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 17.936
+    },
+    {
+      "id": "lean/OAI/AlgebraicGeometry/AbelianModuli/HilbertConstruction/Proper/FiniteSourceCover.lean",
+      "wall_ms": 807,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 11.879
+    },
+    {
+      "id": "lean/OAI/MathematicalPhysics/Boltzmann/Branching/CompactParameterConvergence.lean",
+      "wall_ms": 5069,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 14.311
+    },
+    {
+      "id": "lean/OAI/Combinatorics/RamseyFive/Entropy/MessageWeights.lean",
+      "wall_ms": 1316,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 17.881
+    },
+    {
+      "id": "lean/OAI/Analysis/Pureness/Operators/BoundedProductStarHom.lean",
+      "wall_ms": 1661,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 13.052
+    },
+    {
+      "id": "lean/OAI/AlgebraicGeometry/CycleClass/Thom/LocalizedCompositeKernel.lean",
+      "wall_ms": 804,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 12.272
+    },
+    {
+      "id": "lean/OAI/NumberTheory/Ostmann/Characters/HigherBiasSourceTargetsShell.lean",
+      "wall_ms": 6341,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 21.599
+    },
+    {
+      "id": "lean/OAI/Geometry/RCD/Sobolev/QuadraticEnergyLimit.lean",
+      "wall_ms": 1775,
+      "attempts": 1,
+      "serial_exit": 0,
+      "serial_seconds": 13.546
+    }
+  ],
+  "projection_core_hours_162170_mean": 188.78
+}

@@ -1,0 +1,12 @@
+ 202752starting kimina server max_repls=4 ...
+server healthy pid=203188 after 2 tries
+=== warm-up pass (untimed) ===
+batch workers=4 out=warmup_results.jsonl rc=0 wall=383.506s
+=== timed parallel workers=4 ===
+batch workers=4 out=parallel_results.jsonl rc=0 wall=309.243s
+=== serial baseline ===
+serial rc=0
+=== analysis ===
+analysis rc=0
+PHASE3_DONE
+PHASE3_SCRIPT_EXIT=0
