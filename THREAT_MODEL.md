@@ -31,4 +31,4 @@ Dockerfile is not shipped as verified; if you use Docker, build and test it your
 
 ## Heuristic prefilter (not a sandbox)
 
-`kimina_batch.py --reject-eval` rejects candidates containing `#eval`, `#run_cmd`, `run_cmd`, `native_decide`, `unsafe`, `IO.Process`, etc. **Off by default. Not a sandbox.** String scan can miss indirect/obfuscated cases and may reject legitimate proofs.
+`kimina_batch.py --reject-eval` rejects candidates containing tokens like `#eval`, `#run_cmd`/`#run`, `native_decide`, `unsafe `, `IO.Process`, `IO.FS` (heuristic string scan). **Off by default. Not a sandbox.** It can miss indirect/obfuscated cases (e.g. macro-expanded , , ) and may reject legitimate proofs.

@@ -38,7 +38,7 @@ Expected output (one JSON object per line):
 
 ```json
 {"schema_version":"1.0.0","id":"ok1","status":"ok","likely_cause":null,"wall_ms":42,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
-{"schema_version":"1.0.0","id":"sorry1","status":"sorry","likely_cause":"contains_sorry","wall_ms":19,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
+{"schema_version":"1.0.0","id":"sorry1","status":"sorry","likely_cause":"sorry","wall_ms":19,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
 ```
 
 ## What it does
@@ -59,8 +59,8 @@ Expected output (one JSON object per line):
 
 **Verified (GitHub Actions `ubuntu-24.04`):**
 - Gate A: clean-box `setup.sh` + `setup.sh --verify` (real server + smoke corpus, no `infra_error`) — `test/setup_cleanbox.log`, `test/setup_verify.log`.
-- Gate B: forced REPL death at position 3; c3 non-ok with `recovered=true, attempts=2`; c4/c5 succeeded, no manual restart — `test/oom_recovery.log`, `test/oom_recovery.jsonl`.
-- 1-REPL strict kill attribution (PID-guarded): structured `infra_error`, next batch succeeds (`test/strict_kill_test.py`).
+- Gate B: forced REPL death at position 3; c3 marked non-ok (`oom`/`infra_error` depending on signal) with `attempts>=2`; c4/c5 succeeded with no manual restart — `test/oom_recovery.log`, `test/oom_recovery.jsonl`.
+- 1-REPL strict kill probe (dev log): structured non-ok on forced REPL kill and next batch succeeds (`test/strict_kill_test.py`, `test/concurrent_kill.log`; probe, not a CI gate).
 
 **Known limits (not hidden):**
 - OOM/crash classification best-effort (`oom` or `infra_error` depending on death signal); non-ok + recovery proven.
@@ -69,6 +69,8 @@ Expected output (one JSON object per line):
 - Upstream OOM patch: https://github.com/project-numina/kimina-lean-server/pull/80
 
 See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL.md`](THREAT_MODEL.md), [`STATUS_CONTRACT.md`](STATUS_CONTRACT.md).
+
+**`ok` meaning:** Lean accepted the snippet with no error/sorry. It does **not** verify the intended theorem statement or audit axioms.
 
 ## What it doesn’t do
 

@@ -9,8 +9,8 @@ if [[ "${1:-}" == "--check" ]]; then MODE="check"; fi
 if [[ "${1:-}" == "--verify" ]]; then MODE="verify"; fi
 
 ROOT="${ROOT:-$PWD/.kimina-batchcheck-env}"
-REPL_COMMIT="${REPL_COMMIT:-master}"    # PIN before production use (repl default is master)
-KIMINA_COMMIT="${KIMINA_COMMIT:-main}"  # PIN before production use
+REPL_COMMIT="${REPL_COMMIT:-7cd717a51e67c03a812db605c9a3478b3c1d6bce}" # pinned known-good; override with REPL_COMMIT=master to float
+KIMINA_COMMIT="${KIMINA_COMMIT:-fb2393de3461db35eda4c714e3fd21187e92ec90}" # pinned known-good; override with KIMINA_COMMIT=main to float
 LEAN_TOOLCHAIN="${LEAN_TOOLCHAIN:-leanprover/lean4:v4.37.0-rc2}"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "MISSING: $1" >&2; exit 2; }; }

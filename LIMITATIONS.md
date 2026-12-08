@@ -4,7 +4,7 @@
 
 **Gate A — clean-box setup (PASS).** Fresh GitHub Actions `ubuntu-24.04` runner: `setup.sh --check` + install + `setup.sh --verify` (real server + smoke corpus, no `infra_error`). Evidence: `test/setup_cleanbox.log`, `test/setup_verify.log`.
 
-**Gate B — OOM/crash recovery end-to-end (PASS).** Fresh GitHub Actions `ubuntu-24.04` runner: 5 candidates, pos3 large-alloc REPL death under `MAX_REPL_MEM=8G`; c3 marked non-ok with `recovered=true, attempts=2`; c4/c5 succeeded with no manual restart. Evidence: `test/oom_recovery.log`, `test/oom_recovery.jsonl`.
+**Gate B — OOM/crash recovery end-to-end (PASS).** Fresh GitHub Actions `ubuntu-24.04` runner: 5 candidates, pos3 large-alloc REPL death under `MAX_REPL_MEM=8G`; c3 marked non-ok with `attempts>=2` (retry attempted; `recovered` true only if final is ok); c4/c5 succeeded with no manual restart. Evidence: `test/oom_recovery.log`, `test/oom_recovery.jsonl`.
 
 ## What this means (narrow claim)
 v1.0.0 is defensible for **trusted AI-generated Lean 4 candidates in a controlled environment**: typed batch checking, budget/early-abort, sorry/admit non-ok, structured crash handling, and demonstrated recovery. It is **not** a sandboxed verifier for arbitrary untrusted input.
