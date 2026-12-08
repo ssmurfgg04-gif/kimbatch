@@ -9,13 +9,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: Syntax check
-        run: python -m py_compile kimina_batch.py test/strict_kill_test.py test/test_classify.py test/test_wrapper_offline.py test/test_wrapper_retry.py test/test_wrapper_more.py
+        run: python -m py_compile kimina_batch.py test/strict_kill_test.py test/test_classify.py test/test_wrapper_offline.py test/test_wrapper_retry.py test/test_wrapper_more.py test/test_wrapper_poison.py
       - name: Classify + offline wrapper tests (no Lean/Kimina server)
         run: |
           python test/test_classify.py
           python test/test_wrapper_offline.py
           python test/test_wrapper_retry.py
           python test/test_wrapper_more.py
+          python test/test_wrapper_poison.py
       - name: Unit-like status smoke (no Lean/Kimina server)
         run: |
           python - <<'PY'

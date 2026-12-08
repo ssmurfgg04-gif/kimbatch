@@ -558,6 +558,54 @@ def main():
 
         # process results
         if last_err is not None or not res or not isinstance(res.get("results"), list):
+            # Poison-batch isolation: on batch transport failure, fall back to per-snippet checks
+            # so one bad snippet doesn't mark healthy siblings as infra_error.
+            if len(to_send) > 1:
+                per_item = []
+                all_failed = True
+                for it in to_send:
+                    sid = f"__idx_{it['_idx']}__"
+                    body1 = {"snippets": [{"id": sid, "code": it.get("code", ""), "reuse": bool(it.get("reuse", True))}], "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": bool(it.get("reuse", True)), "max_retries": 0, "repl_exe": (None if args.no_rss else args.repl_exe), "rss_method": args.rss_method}
+                    r1, e1 = call_server(args.base, body1, timeout_s=max(30, args.timeout + 30))
+                    per_item.append((it, sid, r1, e1))
+                    if e1 is None and r1 and isinstance(r1.get("results"), list):
+                        all_failed = False
+                if all_failed:
+                    # genuine server/batch failure (not a single poison snippet)
+                    for it in to_send:
+                        emit(normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"batch request failed: {last_err}", cause_override=likely_cause(str(last_err), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts))
+                        if args.early_abort:
+                            aborted = True
+                            abort_reason = "early_abort"
+                            rest = [x for x in to_send[to_send.index(it)+1:]] + work[i:]
+                            for r in rest:
+                                emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
+                            work = []
+                            break
+                    if aborted:
+                        break
+                    continue
+                # Mixed outcome: emit per-item results (isolated)
+                for it, sid, r1, e1 in per_item:
+                    if e1 is not None or not r1 or not isinstance(r1.get("results"), list):
+                        rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"request failed after batch fallback: {e1}", cause_override=likely_cause(str(e1), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts+1)
+                    else:
+                        by1 = {str(rr.get('id')): rr for rr in r1.get('results', []) if isinstance(rr, dict) and rr.get('id') is not None}
+                        resp1 = by1.get(sid)
+                        rec = normalize_item(it, resp1, status_override=(STATUS_INFRA_ERROR if resp1 is None else None), err_override=("missing result from server" if resp1 is None else None), cause_override=("missing_result" if resp1 is None else None), rss_method=(r1.get('_rss_method') or rss_method or 'unavailable'), oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts+1, peak_rss_mb=r1.get('_peak_rss_mb'))
+                    emit(rec)
+                    if args.early_abort and rec["status"] != STATUS_OK:
+                        aborted = True
+                        abort_reason = "early_abort"
+                        rest = [x for x in to_send[to_send.index(it)+1:]] + work[i:]
+                        for r in rest:
+                            emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
+                        work = []
+                        break
+                if aborted:
+                    break
+                continue
+            # single-item batch: keep original behavior
             for it in to_send:
                 emit(normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"batch request failed: {last_err}", cause_override=likely_cause(str(last_err), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts))
                 if args.early_abort:
