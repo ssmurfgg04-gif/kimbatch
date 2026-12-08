@@ -37,8 +37,8 @@ head -n 2 results.jsonl
 Expected output (one JSON object per line):
 
 ```json
-{"schema_version":"1.0.0","id":"ok1","status":"ok","likely_cause":null,"wall_ms":42,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
-{"schema_version":"1.0.0","id":"sorry1","status":"sorry","likely_cause":"sorry","wall_ms":19,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
+{"schema_version":"1.1.0","id":"ok1","status":"ok","likely_cause":null,"body_ms":40,"header_ms":2,"queue_ms":0,"total_ms":42,"wall_ms":42,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
+{"schema_version":"1.1.0","id":"sorry1","status":"sorry","likely_cause":"sorry","body_ms":19,"header_ms":0,"queue_ms":0,"total_ms":19,"wall_ms":19,"peak_rss_mb":null,"rss_method":"unavailable","recovered":false,"attempts":1}
 ```
 
 ## What it does
@@ -50,7 +50,9 @@ Expected output (one JSON object per line):
 | **Early abort** | `--early-abort` stops after first configured failure. |
 | **Priority ordering** | `--order priority` controls dispatch order; ranking is never a verdict. |
 | **OOM/crash recovery hooks** | `--max-retries`, `--restart-on-crash`, `--server-restart-cmd`; records `recovered`/`attempts`. |
-| **RSS (opt-in)** | Default `rss_method=unavailable`. Optional `--rss-method vmrss` is best-effort Linux `/proc` sampling. |
+| **RSS (opt-in)** | Default `vmrss` on Linux (best-effort `/proc` sampling), `unavailable` otherwise; `--no-rss` disables. |
+| **Retry policy** | Deterministic results (`sorry`/`elab_error`/`module_not_found`) are never retried; transient failures get exactly one retry (`--max-retries`). |
+| **Dedupe** | Content-hash dedupe on by default (`--no-dedupe` disables): identical normalized inputs emit one record with `duplicates:[ids]`. |
 | **No added trust** | Lean kernel is the final judge. `--reject-eval` is off-by-default heuristic, not a sandbox. |
 
 ## Status and limitations (honest)
@@ -65,7 +67,7 @@ Expected output (one JSON object per line):
 **Known limits (not hidden):**
 - OOM/crash classification best-effort (`oom` or `infra_error` depending on death signal); non-ok + recovery proven.
 - No full sandbox for arbitrary untrusted input (RLIMIT_AS proven; network/cgroup isolation host-dependent). See `THREAT_MODEL.md`.
-- `kernel_reject` reserved/not emitted; concurrent UUID->PID attribution limited; `peak_rss_mb` unavailable by default.
+- `kernel_reject` reserved/not emitted; concurrent UUID->PID attribution limited; `peak_rss_mb` best-effort (`vmrss` default on Linux, null when unsampled).
 - Upstream OOM patch: https://github.com/project-numina/kimina-lean-server/pull/80
 
 See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL.md`](THREAT_MODEL.md), [`STATUS_CONTRACT.md`](STATUS_CONTRACT.md).

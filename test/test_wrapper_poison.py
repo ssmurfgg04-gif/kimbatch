@@ -54,7 +54,7 @@ rows = [
 ]
 with open(inp,'w') as f:
     for r in rows: f.write(json.dumps(r)+'\n')
-cmd = BIN + ['--base', base, '--input', inp, '--out', outp, '--batch-size', '8', '--max-retries','0','--no-rss']
+cmd = BIN + ['--base', base, '--input', inp, '--out', outp, '--batch-size', '8','--no-rss']
 p = subprocess.run(cmd, capture_output=True, text=True)
 assert p.returncode == 0, p.stderr
 recs=[json.loads(l) for l in open(outp)]
@@ -64,6 +64,7 @@ assert by['g1']['status']=='ok'
 assert by['g2']['status']=='ok'
 assert by['g3']['status']=='ok'
 assert by['bad']['status']=='infra_error'
-assert by['bad']['attempts'] >= 2  # batch attempt + per-item fallback
+assert by['bad']['attempts'] == 2  # batch transport attempt + per-item fallback (the one retry), capped at 2
+assert by['g1']['attempts'] == 1 and by['g1']['recovered'] is False  # first completed check is the fallback
 print('ALL POISON ISOLATION TESTS PASS')
 srv.shutdown()

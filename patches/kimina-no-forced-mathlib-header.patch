@@ -1,0 +1,43 @@
+diff --git a/server/split.py b/server/split.py
+index 3fd19b6..ba61ac4 100644
+--- a/server/split.py
++++ b/server/split.py
+@@ -13,8 +13,9 @@ def split_snippet(code: str) -> SplitSnippet:
+     Splits a code snippet into a header (imports) and body.
+ 
+     - Header: all lines at the top that are 'import ...' or blank before the first non-import line.
+-      If any import starts with 'import Mathlib', include a single 'import Mathlib' at the top of the header.
+-      Other imports follow in their original order, without duplicates.
++      Imports are kept exactly as written (deduplicated, original order). A bare
++      'import Mathlib' is NOT forced when only specific Mathlib modules are
++      imported, so only the file's own import closure is loaded.
+     - Body: the rest of the code starting from the first non-import/non-blank line.
+     """
+     lines = code.splitlines()
+@@ -32,20 +33,13 @@ def split_snippet(code: str) -> SplitSnippet:
+     import_lines = [line for line in header_lines if line.startswith("import ")]
+     imports: list[str] = []
+     seen: set[str] = set()
+-    has_mathlib = False
+     for line in import_lines:
+-        if line.startswith("import Mathlib"):
+-            has_mathlib = True
+-        else:
+-            if line not in seen:
+-                seen.add(line)
+-                imports.append(line)
+-
+-    # Build final header
+-    result_header: list[str] = []
+-    if has_mathlib:
+-        result_header.append("import Mathlib")
+-    result_header.extend(imports)
++        if line not in seen:
++            seen.add(line)
++            imports.append(line)
++
++    # Build final header: the file's own imports only (no forced blanket header)
++    result_header: list[str] = list(imports)
+ 
+     header = "\n".join(result_header)
+     return SplitSnippet(header=header, body=body, header_line_count=i)

@@ -1,40 +1,38 @@
 diff --git a/server/repl.py b/server/repl.py
-index 7d0c4ca..aa25030 100644
+index 7d0c4ca..0b88637 100644
 --- a/server/repl.py
 +++ b/server/repl.py
-@@ -296,10 +296,20 @@ class Repl:
- 
-         logger.debug("Raw response from REPL: %r", raw)
+@@ -151,7 +151,7 @@ class Repl:
+             "env",
+             settings.repl_path,
+             cwd=settings.project_dir,
+-            env=os.environ,
++            env=dict(os.environ),
+             stdin=asyncio.subprocess.PIPE,
+             stdout=asyncio.subprocess.PIPE,
+             stderr=asyncio.subprocess.PIPE,
+@@ -298,6 +298,16 @@ class Repl:
          try:
              resp: CommandResponse | Error = json.loads(raw)
          except json.JSONDecodeError:
-+            # Process may have died (OOM/RLIMIT_AS/SIGKILL) before/around JSON response.
++            # Process may have died (OOM/RLIMIT_AS/SIGKILL) before producing JSON.
 +            rc = self.proc.returncode if self.proc else None
-+            oom_like = rc in (-9, -6, 134, 137, 9, 6)
 +            if not raw or not raw.strip():
 +                detail = f"REPL process produced no output (exit={rc})"
-+                if oom_like:
-+                    detail += f"; likely OOM/RLIMIT_AS killed (exit={rc})"
++                if rc == -9 or rc == 137:
++                    detail += "; likely OOM killed (signal 9)"
 +                elif rc is not None and rc != 0:
 +                    detail += "; possible OOM/RLIMIT_AS or crash"
 +                logger.error("REPL died before JSON response: %s", detail)
 +                raise ReplError(detail)
-+            if oom_like:
-+                detail = f"REPL killed by RLIMIT_AS/OOM (exit={rc}); partial output discarded"
-+                logger.error("REPL died with partial output: %s raw=%r", detail, raw[:200])
-+                raise ReplError(detail)
              logger.error("JSON decode error: %r", raw)
              raise ReplError("JSON decode error")
  
-         self.error_file.seek(0)
-         err = self.error_file.read().strip()
 diff --git a/server/routers/check.py b/server/routers/check.py
 index 4362e14..d1a0ca8 100644
 --- a/server/routers/check.py
 +++ b/server/routers/check.py
-@@ -154,11 +154,32 @@ async def run_checks(
-                 )
-                 return resp
+@@ -156,7 +156,28 @@ async def run_checks(
              except Exception as e:
                  logger.exception("Snippet execution failed")
                  await manager.destroy_repl(repl)
@@ -64,5 +62,3 @@ index 4362e14..d1a0ca8 100644
              else:
                  logger.info(
                      "[{}] Response for [bold magenta]{}[/bold magenta] body →\n{}",
-                     repl.uuid.hex[:8],
-                     snippet.id,

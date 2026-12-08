@@ -37,7 +37,7 @@ inp2 = os.path.join(tmp,'in2.jsonl')
 with open(inp2,'w') as f:
     for r in rows[20:]: f.write(json.dumps(r)+'\n')
 out2 = os.path.join(tmp,'out2.jsonl')
-cmd = BIN + ['--base','http://127.0.0.1:9','--input',inp2,'--out',out2,'--project-dir',proj,'--on-missing','skip','--no-rss','--max-retries','0']
+cmd = BIN + ['--base','http://127.0.0.1:9','--input',inp2,'--out',out2,'--project-dir',proj,'--on-missing','skip','--no-rss','--max-retries','0','--no-dedupe']
 p = subprocess.run(cmd, capture_output=True, text=True)
 assert p.returncode == 0, (p.returncode, p.stderr, p.stdout)
 recs=[json.loads(l) for l in open(out2)]
@@ -84,7 +84,7 @@ with open(inp4,'w') as f:
     for r in rows[:20]: f.write(json.dumps(r)+'\n')
 out4 = os.path.join(tmp,'out4.jsonl')
 # should attempt dispatch (and fail to connect) - but NOT be marked module_not_found
-cmd = BIN + ['--base','http://127.0.0.1:9','--input',inp4,'--out',out4,'--project-dir',proj,'--on-missing','skip','--no-rss','--max-retries','0']
+cmd = BIN + ['--base','http://127.0.0.1:9','--input',inp4,'--out',out4,'--project-dir',proj,'--on-missing','skip','--no-rss','--max-retries','0','--no-dedupe']
 p = subprocess.run(cmd, capture_output=True, text=True)
 recs=[json.loads(l) for l in open(out4)]
 assert len(recs)==20

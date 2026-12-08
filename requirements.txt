@@ -12,4 +12,3 @@ pydantic-settings
 tenacity
 requests
 rich
- livello

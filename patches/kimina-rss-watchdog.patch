@@ -1,0 +1,91 @@
+diff --git a/server/manager.py b/server/manager.py
+index 7e35925..7b441cc 100644
+--- a/server/manager.py
++++ b/server/manager.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import asyncio
+ import json
++import os
+ from datetime import datetime
+ from time import time
+ 
+@@ -14,6 +15,53 @@ from .settings import settings
+ from .utils import is_blank
+ 
+ 
++def _rss_watchdog_fraction() -> float:
++    try:
++        frac = float(os.environ.get("KIMINA_RSS_WATCHDOG_FRACTION", "0.8"))
++    except Exception:
++        frac = 0.8
++    return min(max(frac, 0.0), 1.0)
++
++
++def _repl_rss_bytes(repl: Repl) -> int | None:
++    proc = getattr(repl, "_ps_proc", None)
++    if proc is None:
++        return None
++    try:
++        total = proc.memory_info().rss
++        for child in proc.children(recursive=True):
++            try:
++                total += child.memory_info().rss
++            except Exception:
++                continue
++        return int(total)
++    except Exception:
++        return None
++
++
++def _log_recycle(repl: Repl, rss_bytes: int, budget_bytes: int) -> None:
++    # Every recycle is logged (JSONL). Path defaults to test/recycle.log;
++    # the wrapper's `serve` sets KIMINA_RECYCLE_LOG to an absolute path.
++    path = os.environ.get("KIMINA_RECYCLE_LOG", "test/recycle.log")
++    try:
++        parent = os.path.dirname(path)
++        if parent:
++            os.makedirs(parent, exist_ok=True)
++        rec = {
++            "event": "recycle",
++            "ts": round(time(), 3),
++            "repl_uuid": str(repl.uuid),
++            "rss_mb": round(rss_bytes / (1024 * 1024), 2),
++            "budget_mb": round(budget_bytes / (1024 * 1024), 2),
++            "fraction": _rss_watchdog_fraction(),
++            "scope": "server_on_release",
++        }
++        with open(path, "a", encoding="utf-8") as f:
++            f.write(json.dumps(rec) + "\n")
++    except Exception:
++        pass
++
++
+ class Manager:
+     def __init__(
+         self,
+@@ -159,6 +207,24 @@ class Manager:
+                 asyncio.create_task(close_verbose(repl))
+                 self._cond.notify(1)
+                 return
++            # RSS watchdog: sampled only here, on release between requests
++            # (never mid-request). A bloated REPL is closed gracefully
++            # (stdin close + process-group kill via close_verbose); the next
++            # get_repl() for the same header respawns a fresh REPL and warms
++            # it with that header in prep(). Disable with KIMINA_RSS_WATCHDOG=0.
++            if os.environ.get("KIMINA_RSS_WATCHDOG", "1") != "0":
++                budget_bytes = self.max_repl_mem * 1024 * 1024
++                rss = _repl_rss_bytes(repl)
++                if rss is not None and budget_bytes > 0 and rss > _rss_watchdog_fraction() * budget_bytes:
++                    logger.info(
++                        f"REPL {repl.uuid.hex[:8]} RSS watchdog recycle: "
++                        f"rss={rss / (1024 * 1024):.1f}MB > {_rss_watchdog_fraction()} x budget={budget_bytes / (1024 * 1024):.1f}MB"
++                    )
++                    _log_recycle(repl, rss, budget_bytes)
++                    self._busy.discard(repl)
++                    asyncio.create_task(close_verbose(repl))
++                    self._cond.notify(1)
++                    return
+             self._busy.remove(repl)
+             self._free.append(repl)
+             repl.last_check_at = datetime.now()

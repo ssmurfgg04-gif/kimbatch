@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Syntax check
-        run: python -m py_compile kimina_batch.py test/strict_kill_test.py test/test_classify.py test/test_wrapper_offline.py test/test_wrapper_retry.py test/test_wrapper_more.py test/test_wrapper_poison.py test/test_preflight.py
+        run: python -m py_compile kimina_batch.py test/strict_kill_test.py test/test_classify.py test/test_wrapper_offline.py test/test_wrapper_retry.py test/test_wrapper_more.py test/test_wrapper_poison.py test/test_preflight.py test/test_blocker_scope.py
       - name: Classify + offline wrapper tests (no Lean/Kimina server)
         run: |
           python test/test_classify.py
@@ -18,6 +18,7 @@ jobs:
           python test/test_wrapper_more.py
           python test/test_wrapper_poison.py
           python test/test_preflight.py
+          python test/test_blocker_scope.py
       - name: Unit-like status smoke (no Lean/Kimina server)
         run: |
           python - <<'PY'
@@ -33,3 +34,24 @@ jobs:
           assert all(x['schema_version'] in ('1.0.0','1.1.0') for x in rows)
           print('ok')
           PY
+  patches:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Numina/kimina-lean-server
+          ref: fb2393de3461db35eda4c714e3fd21187e92ec90
+          path: kimina-upstream
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Apply shipped patches to pinned Kimina and compile
+        run: |
+          cd kimina-upstream
+          git apply ../patches/kimina-oom-signal.patch
+          git apply ../patches/kimina-health-endpoint.patch
+          git apply ../patches/kimina-rss-watchdog.patch
+          git apply --check ../patches/kimina-no-forced-mathlib-header.patch
+          python -m py_compile server/manager.py server/repl.py server/routers/health.py server/routers/check.py server/split.py
+          echo PATCHES_OK

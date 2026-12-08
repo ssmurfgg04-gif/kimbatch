@@ -1,0 +1,17 @@
+{
+  "v4.37.0-rc2": {
+    "repl": "7cd717a51e67c03a812db605c9a3478b3c1d6bce",
+    "kimina": "fb2393de3461db35eda4c714e3fd21187e92ec90",
+    "lean_toolchain": "leanprover/lean4:v4.37.0-rc2"
+  },
+  "v4.34.1": {
+    "repl": "193cf4bb0a10f0ab6238f28e4e1d5a57e5aaf55a",
+    "kimina": "fb2393de3461db35eda4c714e3fd21187e92ec90",
+    "lean_toolchain": "leanprover/lean4:v4.34.1"
+  },
+  "v4.34.0": {
+    "repl": "193cf4bb0a10f0ab6238f28e4e1d5a57e5aaf55a",
+    "kimina": "fb2393de3461db35eda4c714e3fd21187e92ec90",
+    "lean_toolchain": "leanprover/lean4:v4.34.0"
+  }
+}

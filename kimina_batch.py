@@ -21,7 +21,7 @@ Notes / limitations (ship with these understood):
 - Global budget is dispatch-side (coarse); in-flight batch may finish.
 """
 from __future__ import annotations
-import argparse, json, os, pathlib, re, subprocess, sys, time, urllib.request
+import argparse, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.request
 from typing import Any
 
 STATUS_OK = "ok"
@@ -98,8 +98,11 @@ def classify(resp: dict[str, Any]) -> tuple[str, str | None, str | None]:
         messages = []
     if not isinstance(messages, list):
         return STATUS_INFRA_ERROR, "invalid messages shape", "unrecognized_response_shape"
-    if any(not isinstance(m, dict) for m in messages):
-        return STATUS_INFRA_ERROR, "invalid message entry shape", "unrecognized_response_shape"
+    # Strict shape: every message must carry a known severity and string data.
+    # A bare {} (or missing/invalid severity/data) is malformed, never "ok".
+    for m in messages:
+        if not isinstance(m, dict) or m.get("severity") not in ("error", "warning", "info") or not isinstance(m.get("data"), str):
+            return STATUS_INFRA_ERROR, "invalid message entry shape", "unrecognized_response_shape"
     sorries = payload.get("sorries")
     if sorries is None:
         sorries = []
@@ -109,7 +112,7 @@ def classify(resp: dict[str, Any]) -> tuple[str, str | None, str | None]:
         return STATUS_INFRA_ERROR, "invalid sorry entry shape", "unrecognized_response_shape"
 
     has_error = any(isinstance(m, dict) and m.get("severity") == "error" for m in messages)
-    has_sorry = len(sorries) > 0 or any(isinstance(m, dict) and "sorry" in _lower(m.get("data")) and m.get("severity") == "warning" for m in messages)
+    has_sorry = len(sorries) > 0 or any(isinstance(m, dict) and "sorry" in _lower(m.get("data")) for m in messages)
 
     if has_error:
         blob = "\n".join(_lower(m.get("data")) for m in messages if isinstance(m, dict) and m.get("severity") == "error")
@@ -134,15 +137,22 @@ REPL_EXE_DEFAULT = "repl"
 
 def _repl_pids(repl_exe: str):
     pids=[]
+    target = os.path.basename(str(repl_exe).rstrip('/')) if repl_exe else ''
+    if not target:
+        return pids
     try:
         for name in os.listdir('/proc'):
             if not name.isdigit(): continue
+            pid = int(name)
+            if pid == os.getpid():
+                continue
             try:
-                cmd = open(f'/proc/{name}/cmdline','rb').read().replace(b'\x00',b' ').decode(errors='ignore').strip()
+                raw = open(f'/proc/{name}/cmdline','rb').read()
             except Exception:
                 continue
-            if cmd == repl_exe or (os.path.basename(cmd) == 'repl' and repl_exe.endswith('/repl')):
-                pids.append(int(name))
+            tokens = [t.decode(errors='ignore') for t in raw.split(b'\x00') if t]
+            if any(os.path.basename(t) == target for t in tokens):
+                pids.append(pid)
     except Exception:
         pass
     return pids
@@ -254,8 +264,84 @@ def call_server(base: str, body: dict[str, Any], timeout_s: float = 60.0):
     except Exception as e:
         return None, str(e)
 
-SUSPECT_STATUSES = {STATUS_OOM, STATUS_INFRA_ERROR, STATUS_TIMEOUT}
-SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","repl_no_output_likely_oom","repl_no_output_exit","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
+# Retry classification (Fix 1): deterministic results are never retried;
+# transient results get exactly one retry (when --max-retries >= 1).
+DETERMINISTIC_STATUSES = {STATUS_OK, STATUS_ELAB_ERROR, STATUS_MODULE_NOT_FOUND, STATUS_SORRY, STATUS_UNSAFE_REJECTED, STATUS_ABORTED, STATUS_BUDGET_EXCEEDED}
+DETERMINISTIC_CAUSES = {"missing_in_repo", "missing_external", "lean_error_message", "kernel_marker_reserved_as_elab_error", "sorry", "rejected_unsafe_token", "unknown_constant"}
+TRANSIENT_STATUSES = {STATUS_TIMEOUT, STATUS_OOM}
+TRANSIENT_INFRA_CAUSE_PREFIXES = ("repl_crash", "repl_killed_by_rlimit", "repl_no_output", "json_decode_fail", "http_500", "server_unreachable", "missing_result", "missing_response", "repl_error_message", "unrecognized_response_shape")
+TRANSIENT_INFRA_CAUSES = {"no_available_repl", "batch_request_failed", "request_failed", "timeout"}
+# Back-compat aliases
+SUSPECT_STATUSES = TRANSIENT_STATUSES | {STATUS_INFRA_ERROR}
+SUSPECT_CAUSES = set(TRANSIENT_INFRA_CAUSES) | {"repl_crash_after_large_alloc_or_oom_signal", "repl_killed_by_rlimit", "repl_no_output_likely_oom", "repl_no_output_exit", "json_decode_fail_or_repl_died", "http_500", "server_unreachable"}
+
+def _cause_str(rec) -> str:
+    c = rec.get("likely_cause") if isinstance(rec, dict) else None
+    return c if isinstance(c, str) else ""
+
+def is_deterministic_record(rec) -> bool:
+    if not isinstance(rec, dict):
+        return False
+    if rec.get("status") in DETERMINISTIC_STATUSES:
+        return True
+    if _cause_str(rec) in DETERMINISTIC_CAUSES:
+        return True
+    err = _lower(rec.get("error") or rec.get("detail"))
+    return ("unknown constant" in err or "unknown identifier" in err) and rec.get("status") == STATUS_ELAB_ERROR
+
+def is_transient_record(rec) -> bool:
+    if not isinstance(rec, dict) or is_deterministic_record(rec):
+        return False
+    st = rec.get("status")
+    if st in TRANSIENT_STATUSES:
+        return True
+    if st != STATUS_INFRA_ERROR:
+        return False
+    cause = _cause_str(rec)
+    if cause in TRANSIENT_INFRA_CAUSES:
+        return True
+    return any(cause.startswith(pref) for pref in TRANSIENT_INFRA_CAUSE_PREFIXES)
+
+def effective_max_retries(max_retries) -> int:
+    """Exactly one retry for transient failures; zero if disabled. Never more."""
+    try:
+        return 1 if int(max_retries) >= 1 else 0
+    except Exception:
+        return 0
+
+def normalize_code_for_hash(code: str) -> str:
+    # CRLF->LF and trailing whitespace at EOF only. Per-line trailing spaces
+    # are significant (e.g. inside Lean string literals) and must differ.
+    text = code.replace("\r\n", "\n").replace("\r", "\n")
+    return text.rstrip()
+
+def content_hash_normalized(code: str) -> str:
+    return hashlib.sha256(normalize_code_for_hash(code).encode("utf-8", errors="replace")).hexdigest()
+
+def parse_mem_mb(v) -> int:
+    """Parse Kimina-style memory: int = GiB*1024 (matches settings validator), '512M', '8G'. Bare numeric strings raise (suffix required)."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return int(v) * 1024
+    s = str(v).strip()
+    m = re.fullmatch(r"(\d+)([MmGg])", s)
+    if not m:
+        raise ValueError(f"memory string requires M/G suffix (e.g. 8G, 512M): {v!r}")
+    n = int(m.group(1)); unit = m.group(2).lower()
+    return n if unit == "m" else n * 1024
+
+def rss_exceeds(rss_mb, budget_mb, fraction: float = 0.8) -> bool:
+    return isinstance(rss_mb, (int, float)) and isinstance(budget_mb, (int, float)) and budget_mb > 0 and rss_mb > fraction * budget_mb
+
+def _append_recycle_log(path: str, record: dict) -> None:
+    try:
+        fp = pathlib.Path(path)
+        if str(fp.parent) not in ("", "."):
+            fp.parent.mkdir(parents=True, exist_ok=True)
+        rec = dict(record); rec.setdefault("ts", round(time.time(), 3))
+        with open(fp, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1, peak_rss_mb: Any=None, queue_ms: int|None=None, header_ms_batch: int|None=None) -> dict[str, Any]:
     if resp is None:
@@ -319,6 +405,9 @@ def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_
         rec["oom_available"] = oom_available
     rec["recovered"] = recovered
     rec["attempts"] = attempts
+    if item.get("_content_hash"):
+        rec["content_hash"] = item.get("_content_hash")
+        rec["duplicates"] = list(item.get("_duplicates") or [])
     return rec
 
 def _coerce_item(obj: Any, n: int) -> dict[str, Any]:
@@ -385,6 +474,10 @@ def order_items(items: list[dict[str,Any]], order: str) -> list[dict[str,Any]]:
         return list(items)
     if order == "priority":
         return sorted(items, key=lambda x:(-int(x.get("priority",0)), str(x["id"])))
+    if order == "longest-first":
+        return sorted(items, key=lambda x:(-len(x.get("code") or ""), -len(parse_imports(x.get("code") or "")), str(x.get("id",""))))
+    if order == "shortest-first":
+        return sorted(items, key=lambda x:(len(x.get("code") or ""), str(x.get("id",""))))
     raise SystemExit(f"unknown order: {order}")
 
 UNSAFE_TOKENS = ("#eval", "#run_cmd", "#run", "native_decide", "unsafe ", "IO.Process", "IO.FS", "System.IO")
@@ -511,6 +604,202 @@ def preflight_items(items: list[dict[str,Any]], project_dir: str|None, on_missin
         out.append(rec)
     return out, report
 
+def _http_json(method: str, url: str, payload: dict|None=None, timeout: float=10.0):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    if data is not None:
+        req.add_header('Content-Type','application/json')
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8', errors='replace'))
+
+def _health(base: str, timeout: float=5.0) -> dict:
+    return _http_json('GET', base.rstrip('/') + '/health', None, timeout=timeout)
+
+def _wait_health(base: str, timeout_s: float=120.0) -> dict:
+    deadline = time.time() + timeout_s
+    last = None
+    while time.time() < deadline:
+        try:
+            h = _health(base, timeout=3.0)
+            if isinstance(h, dict) and h.get('status') == 'ok':
+                return h
+            last = h
+        except Exception as e:
+            last = str(e)
+        time.sleep(1)
+    raise RuntimeError(f"server not healthy at {base}: {last}")
+
+def _port_in_use(port: int) -> bool:
+    import socket
+    s = socket.socket()
+    try:
+        s.settimeout(0.5)
+        s.connect(('127.0.0.1', port))
+        return True
+    except Exception:
+        return False
+    finally:
+        s.close()
+
+def cmd_serve(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog='kimina_batch.py serve')
+    ap.add_argument('--project', required=True, help='Lean project dir (LEAN_SERVER_PROJECT_DIR)')
+    ap.add_argument('--workers', type=int, default=None, help='MAX_REPLS / LEAN_SERVER_MAX_REPLS')
+    ap.add_argument('--port', type=int, default=8000)
+    ap.add_argument('--host', default='127.0.0.1')
+    ap.add_argument('--repl-path', default=os.environ.get('LEAN_SERVER_REPL_PATH') or REPL_EXE_DEFAULT)
+    ap.add_argument('--max-repl-mem', default=os.environ.get('LEAN_SERVER_MAX_REPL_MEM') or os.environ.get('MAX_REPL_MEM') or '12G')
+    ap.add_argument('--log-level', default=os.environ.get('LEAN_SERVER_LOG_LEVEL','ERROR'))
+    ap.add_argument('--kimina-dir', default=os.environ.get('KIMINA_DIR'))
+    ap.add_argument('--python', default=sys.executable)
+    ap.add_argument('--recycle-log', default=os.environ.get('KIMINA_RECYCLE_LOG') or 'test/recycle.log', help='RSS-watchdog recycle log path (passed to patched Kimina as KIMINA_RECYCLE_LOG)')
+    args = ap.parse_args(argv)
+
+    base = f'http://{args.host}:{args.port}'
+    if _port_in_use(args.port):
+        # try health identity check
+        try:
+            h = _health(base, timeout=2.0)
+            print(json.dumps({'error':'port_in_use','port':args.port,'health':h}, ensure_ascii=False), file=sys.stderr)
+        except Exception:
+            print(json.dumps({'error':'port_in_use','port':args.port,'detail':'not a healthy managed server'}, ensure_ascii=False), file=sys.stderr)
+        return 2
+
+    env = os.environ.copy()
+    env['LEAN_SERVER_PROJECT_DIR'] = os.path.abspath(args.project)
+    env['LEAN_SERVER_REPL_PATH'] = os.path.abspath(args.repl_path)
+    env['LEAN_SERVER_MAX_REPL_MEM'] = str(args.max_repl_mem)
+    env['LEAN_SERVER_LOG_LEVEL'] = args.log_level
+    env['KIMINA_RECYCLE_LOG'] = os.path.abspath(args.recycle_log)
+    env['KIMINA_RSS_WATCHDOG'] = '1'
+    env['KIMINA_RSS_WATCHDOG_FRACTION'] = '0.8'
+    env.setdefault('LEAN_SERVER_ENVIRONMENT','dev')
+    env.setdefault('LEAN_SERVER_DATABASE_URL','')
+    if args.workers is not None:
+        env['LEAN_SERVER_MAX_REPLS'] = str(args.workers)
+        env['MAX_REPLS'] = str(args.workers)
+    cwd = args.kimina_dir or os.getcwd()
+    cmd = [args.python, '-m', 'server']
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env)
+    try:
+        h = _wait_health(base, timeout_s=180.0)
+        # identity check
+        hp = os.path.abspath(str(h.get('project_dir') or ''))
+        want = os.path.abspath(args.project)
+        if hp and hp != want:
+            print(json.dumps({'error':'project_mismatch','wanted':want,'got':hp,'health':h}, ensure_ascii=False), file=sys.stderr)
+            proc.terminate(); proc.wait(timeout=10)
+            return 3
+        print(json.dumps({'event':'serve_ready','pid':proc.pid,'base':base,'health':h}, ensure_ascii=False), flush=True)
+        return proc.wait()
+    except KeyboardInterrupt:
+        proc.terminate()
+        try: proc.wait(timeout=10)
+        except Exception: proc.kill()
+        return 130
+    except Exception as e:
+        print(json.dumps({'error':'serve_failed','detail':str(e)}, ensure_ascii=False), file=sys.stderr)
+        proc.terminate()
+        try: proc.wait(timeout=10)
+        except Exception: proc.kill()
+        return 1
+
+def cmd_serial(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog='kimina_batch.py serial')
+    ap.add_argument('--input', required=True)
+    ap.add_argument('--out', default='-')
+    ap.add_argument('--project-dir', required=True, help='Lean project dir to run `lake env lean` in')
+    ap.add_argument('--timeout', type=float, default=120.0)
+    args = ap.parse_args(argv)
+    items = load_items(args.input)
+    out = sys.stdout if args.out == '-' else open(args.out, 'w')
+    t0 = time.monotonic()
+    counts = {}
+    for it in items:
+        code = it.get('code') or ''
+        t1 = time.monotonic()
+        status = STATUS_INFRA_ERROR; cause='serial_runner_error'; err=None
+        body_ms = None
+        try:
+            with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False, dir=args.project_dir) as tf:
+                tf.write(code)
+                tmp = tf.name
+            try:
+                p = subprocess.run(['lake','env','lean',tmp], cwd=args.project_dir, capture_output=True, text=True, timeout=args.timeout)
+                body_ms = int((time.monotonic()-t1)*1000)
+                outtxt = (p.stdout or '') + '\n' + (p.stderr or '')
+                _code_sorry = bool(re.search(r'\b(sorry|admit)\b', code.lower()))
+                _out_sorry = 'sorry' in outtxt.lower()
+                if p.returncode == 0 and _code_sorry:
+                    status, cause, err = STATUS_SORRY, 'sorry', 'sorry present'
+                elif p.returncode == 0 and _out_sorry:
+                    status, cause, err = STATUS_SORRY, 'sorry', 'sorry present (declaration uses sorry)'
+                elif p.returncode == 0:
+                    status, cause, err = STATUS_OK, None, None
+                else:
+                    if 'sorry' in outtxt.lower() and 'error' not in outtxt.lower():
+                        status, cause, err = STATUS_SORRY, 'sorry', outtxt[:500]
+                    else:
+                        status, cause, err = STATUS_ELAB_ERROR, 'lean_error_message', outtxt[:500]
+            finally:
+                try: os.unlink(tmp)
+                except Exception: pass
+        except subprocess.TimeoutExpired:
+            body_ms = int((time.monotonic()-t1)*1000)
+            status, cause, err = STATUS_TIMEOUT, 'timeout', f'timeout after {args.timeout}s'
+        except Exception as e:
+            body_ms = int((time.monotonic()-t1)*1000)
+            status, cause, err = STATUS_INFRA_ERROR, 'serial_runner_error', str(e)
+        rec = {
+            'schema_version': SCHEMA_VERSION,
+            'id': it.get('id'), 'path': it.get('path'),
+            'status': status, 'likely_cause': cause,
+            'body_ms': body_ms, 'header_ms': 0, 'queue_ms': 0, 'total_ms': body_ms,
+            'wall_ms': body_ms,
+            'peak_rss_mb': None, 'rss_method': 'unavailable',
+            'cache': {'reuse': False}, 'error': err, 'detail': err,
+            'messages': None, 'diagnostics': {'runner':'serial_lake_env_lean'},
+            'oom_available': None, 'recovered': False, 'attempts': 1,
+        }
+        counts[status] = counts.get(status,0)+1
+        out.write(json.dumps(rec, ensure_ascii=False) + '\n'); out.flush()
+    summary = {'schema_version':SCHEMA_VERSION,'runner':'serial','total':len(items),'counts':counts,'wall_s':round(time.monotonic()-t0,3)}
+    print(json.dumps(summary, ensure_ascii=False), file=sys.stderr)
+    return 0
+
+def cmd_report_speedup(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog='kimina_batch.py report-speedup')
+    ap.add_argument('--serial', required=True, help='serial results JSONL')
+    ap.add_argument('--parallel', required=True, help='parallel results JSONL')
+    args = ap.parse_args(argv)
+    def load(p):
+        rows=[]
+        for line in open(p):
+            line=line.strip()
+            if not line: continue
+            rows.append(json.loads(line))
+        return rows
+    s=load(args.serial); par=load(args.parallel)
+    def stat(rows, key):
+        vals=[r.get(key) for r in rows if isinstance(r.get(key),(int,float))]
+        vals.sort()
+        if not vals: return None
+        mid=len(vals)//2
+        med=vals[mid] if len(vals)%2==1 else 0.5*(vals[mid-1]+vals[mid])
+        return {'n':len(vals),'sum':sum(vals),'median':med,'mean':sum(vals)/len(vals)}
+    ss=stat(s,'total_ms') or stat(s,'wall_ms')
+    ps=stat(par,'total_ms') or stat(par,'wall_ms')
+    pb=stat(par,'body_ms')
+    out={
+        'serial_total_ms': ss,
+        'parallel_total_ms': ps,
+        'parallel_body_ms': pb,
+        'speedup_total_sum': (ss['sum']/ps['sum']) if ss and ps and ps['sum'] else None,
+        'speedup_total_median': (ss['median']/ps['median']) if ss and ps and ps['median'] else None,
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
 def main():
     global OOM_AVAILABLE, RSS_METHOD_DEFAULT
     ap = argparse.ArgumentParser(description="Kimina batch wrapper (status/budget/priority/early-abort/JSONL)")
@@ -519,7 +808,7 @@ def main():
     ap.add_argument("--out", default="-")
     ap.add_argument("--timeout", type=float, default=30.0, help="per-snippet timeout (s)")
     ap.add_argument("--global-wall-secs", type=float, default=None)
-    ap.add_argument("--order", choices=["fifo","priority"], default="fifo")
+    ap.add_argument("--order", choices=["fifo","priority","longest-first","shortest-first"], default="fifo")
     ap.add_argument("--early-abort", action="store_true")
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--workers", type=int, default=None, help='alias for --batch-size (dispatch concurrency per request; Kimina MAX_REPLS is the real parallelism)')
@@ -529,13 +818,19 @@ def main():
     ap.add_argument("--no-rss", action="store_true", help="disable peak RSS sampling")
     ap.add_argument("--rss-method", choices=["unavailable","vmrss"], default=("vmrss" if sys.platform.startswith("linux") else "unavailable"), help="Default vmrss on Linux (best-effort /proc VmRSS peak sampling), unavailable otherwise.")
     ap.add_argument("--reject-eval", action="store_true", help="best-effort heuristic; reject candidates containing #eval/#run_cmd/native_decide/unsafe/IO.Process (off by default)")
-    ap.add_argument("--max-retries", type=int, default=1, help="max retry attempts for suspect crash/infra cases (0 disables)")
+    ap.add_argument("--max-retries", type=int, default=1, help="transient failures get exactly one retry when >=1 (0 disables); deterministic results are never retried")
     ap.add_argument("--restart-on-crash", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--server-restart-cmd", default=None)
     ap.add_argument("--project-dir", default=None, help="Lean project root for import preflight (resolve .olean/.lean)")
     ap.add_argument("--on-missing", choices=["fail","skip","build"], default="skip", help="Preflight action for missing imports: skip=mark module_not_found, fail=stop before dispatch, build=pass through (caller builds)")
     ap.add_argument("--preflight-report", default=None, help="Write preflight JSON report to this path (default: <out>.preflight.json when --out is a file)")
     ap.add_argument("--no-preflight", action="store_true", help="Disable import preflight even if --project-dir is set")
+    ap.add_argument("--warmup", action="store_true", help="Run one untimed warmup pass (populate REPL caches) then a timed pass")
+    ap.add_argument("--dedupe", action=argparse.BooleanOptionalAction, default=True, help="Content-hash dedupe, default on: one record per unique normalized hash, duplicates listed on primary record (--no-dedupe disables)")
+    ap.add_argument("--rss-watchdog", action=argparse.BooleanOptionalAction, default=True, help="RSS watchdog between batches (never mid-request); per-REPL recycle is done by patched Kimina on release, wrapper restart-cmd recycle needs --server-restart-cmd")
+    ap.add_argument("--recycle-log", default=os.environ.get('KIMINA_RECYCLE_LOG') or 'test/recycle.log', help="Append recycle events here (JSONL)")
+    ap.add_argument("--per-repl-budget", default=os.environ.get('LEAN_SERVER_MAX_REPL_MEM') or os.environ.get('MAX_REPL_MEM') or '12G', help="Per-REPL memory budget for RSS watchdog threshold (e.g. 8G, 512M; suffix required)")
+    ap.add_argument("--group-by-header", action=argparse.BooleanOptionalAction, default=True, help="Group files with identical import headers consecutively (default on)")
     args = ap.parse_args()
 
     if args.workers is not None:
@@ -567,6 +862,57 @@ def main():
     else:
         # still produce lightweight report when project-dir given? no
         _, preflight_report = preflight_items(items, None, args.on_missing)
+    # Fix 1: content-hash dedupe (default on). One record per unique normalized
+    # hash; primary record carries duplicates:[ids]. Load-error/empty items are
+    # never folded (each keeps its own honest input_load_error record).
+    raw_count = len(items)
+    dedupe_stats = {"enabled": bool(getattr(args, 'dedupe', True)), "raw": raw_count, "unique": raw_count, "deduped": 0}
+    if getattr(args, 'dedupe', True):
+        primaries = {}
+        kept = []
+        for it in items:
+            code = it.get('code') if isinstance(it.get('code'), str) else ''
+            if it.get('_load_error') or code.strip() == '':
+                kept.append(it)
+                continue
+            h = content_hash_normalized(code)
+            if h in primaries:
+                primaries[h].setdefault('_duplicates', []).append(it.get('id'))
+                dedupe_stats["deduped"] += 1
+            else:
+                it['_content_hash'] = h
+                it['_duplicates'] = []
+                primaries[h] = it
+                kept.append(it)
+        items = kept
+        dedupe_stats["unique"] = len(items)
+    # Effective retry budget: exactly one retry for transient, zero otherwise.
+    max_retries_eff = effective_max_retries(args.max_retries)
+
+    # Fix 5: group by header (default on, fifo only) - grouping must never
+    # silently override an explicit --order (priority/longest-first/...).
+    if getattr(args, 'group_by_header', True) and args.order != 'fifo':
+        print(f'WARNING: --group-by-header disabled for --order {args.order} (explicit order wins)', file=sys.stderr)
+    if getattr(args, 'group_by_header', True) and args.order == 'fifo':
+        def _header_key(it):
+            code = it.get('code') if isinstance(it.get('code'), str) else ''
+            imps = parse_imports(code)
+            return '\n'.join(imps)
+        groups = {}
+        order = []
+        for it in items:
+            k = _header_key(it)
+            if k not in groups:
+                groups[k] = []
+                order.append(k)
+            groups[k].append(it)
+        # largest groups first; within a group, ascending line count (largest
+        # last, so the shared warmed header executes the tail file last).
+        order = sorted(order, key=lambda k: (-len(groups[k]), order.index(k)))
+        for k in order:
+            groups[k] = sorted(groups[k], key=lambda it: (len((it.get('code') or '').splitlines()), str(it.get('id', ''))))
+        items = [it for k in order for it in groups[k]]
+
     out_path = args.out
     # write preflight report
     preflight_path = args.preflight_report
@@ -580,6 +926,30 @@ def main():
     if args.on_missing == 'fail' and preflight_report and (preflight_report.get('missing_in_repo',0) + preflight_report.get('missing_external',0) > 0):
         print(json.dumps({'error':'preflight_missing_imports','missing_in_repo':preflight_report.get('missing_in_repo',0),'missing_external':preflight_report.get('missing_external',0),'report':preflight_path}, ensure_ascii=False), file=sys.stderr)
         raise SystemExit(2)
+
+    # Fix 6: warmup pass (untimed) - populate REPL caches, discard results
+    warmup_wall_s = None
+    if getattr(args, 'warmup', False):
+        t_w = time.monotonic()
+        warm_cmd = [sys.executable, os.path.abspath(__file__)] + [a for a in sys.argv[1:] if a != '--warmup']
+        # force output to /dev/null and no preflight report rewrite noise
+        # replace --out value
+        def _replace_arg(argv, name, value):
+            outv = list(argv)
+            for i,a in enumerate(outv):
+                if a == name and i+1 < len(outv):
+                    outv[i+1] = value
+                    return outv
+            return outv + [name, value]
+        warm_cmd = _replace_arg(warm_cmd, '--out', os.devnull)
+        warm_cmd = warm_cmd + ['--no-preflight']
+        try:
+            subprocess.run(warm_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=max(600, int(args.timeout)*max(1,len(items))))
+        except Exception as e:
+            print(f'WARNING: warmup pass failed: {e}', file=sys.stderr)
+        warmup_wall_s = round(time.monotonic() - t_w, 3)
+        print(json.dumps({'event':'warmup_done','wall_s':warmup_wall_s}, ensure_ascii=False), file=sys.stderr)
+
     out = sys.stdout if out_path == "-" else open(out_path, "w")
     t_start = time.monotonic()
     aborted = False
@@ -589,8 +959,11 @@ def main():
     def elapsed():
         return time.monotonic() - t_start
 
+    emitted_records = []
+
     def emit(rec):
         counts[rec["status"]] = counts.get(rec["status"], 0) + 1
+        emitted_records.append(rec)
         out.write(json.dumps(rec, ensure_ascii=False) + "\n")
         out.flush()
 
@@ -607,14 +980,57 @@ def main():
         if args.restart_on_crash and args.server_restart_cmd:
             print(f'INFO: pool suspect ({reason}); running restart cmd', file=sys.stderr)
             rc = os.system(args.server_restart_cmd)
-            time.sleep(2.0)
-            return rc == 0
+            if rc != 0:
+                return False
+            try:
+                _wait_health(args.base, timeout_s=15.0)
+                return True
+            except Exception as e:
+                print(f'WARNING: restart cmd succeeded but health poll failed ({e}); reporting restart failure', file=sys.stderr)
+                return False
         return False
 
     def should_retry(rec, attempts_done):
-        return (attempts_done < max(0, args.max_retries) and
-                rec["status"] in SUSPECT_STATUSES and
-                rec.get("likely_cause") in SUSPECT_CAUSES)
+        # Deterministic: never. Transient: exactly one retry (attempts_done < 1).
+        return is_transient_record(rec) and attempts_done < max_retries_eff
+
+    # RSS watchdog (Fix 2): sampled only between batches, never mid-request.
+    # Per-REPL recycle on release is performed by patched Kimina
+    # (patches/kimina-rss-watchdog.patch, logs to --recycle-log). When the
+    # operator supplies --server-restart-cmd, the wrapper additionally
+    # recycles the whole server between batches if a REPL exceeds
+    # 0.8 * per-REPL budget, then warms the next header. Without a restart
+    # command the wrapper cannot restart an external server and does not
+    # pretend to: it relies on the server-side patch.
+    recycle_count = 0
+    try:
+        per_repl_budget_mb = parse_mem_mb(args.per_repl_budget)
+    except Exception as _budget_e:
+        per_repl_budget_mb = None
+        print(f'WARNING: --per-repl-budget unparsable ({_budget_e}); RSS watchdog budget disabled', file=sys.stderr)
+
+    def maybe_recycle_between_batches(next_items):
+        nonlocal recycle_count
+        if not getattr(args, 'rss_watchdog', True):
+            return
+        if not args.server_restart_cmd or not per_repl_budget_mb:
+            return
+        for pid in _repl_pids(args.repl_exe):
+            kb = _read_vmrss_kb(pid)
+            rss_mb = round(kb / 1024.0, 2) if kb else None
+            if rss_exceeds(rss_mb, per_repl_budget_mb):
+                ok = do_restart(f"rss_watchdog pid={pid} rss_mb={rss_mb}")
+                _append_recycle_log(args.recycle_log, {"event": "recycle" if ok else "recycle_failed", "pid": pid, "rss_mb": rss_mb, "budget_mb": per_repl_budget_mb, "fraction": 0.8, "scope": "wrapper_server_restart_between_batches"})
+                if ok:
+                    recycle_count += 1
+                    try:
+                        nxt = next_items[0] if next_items else {}
+                        imps = parse_imports(nxt.get('code') or '') if isinstance(nxt, dict) else []
+                        warm_code = "\n".join(f"import {m}" for m in imps) + "\ndef _kimbatch_warm : Nat := 1\n"
+                        call_server(args.base, {"snippets": [{"id": "__warm__", "code": warm_code, "reuse": False}], "timeout": max(5, args.timeout), "reuse": False, "max_retries": 0}, timeout_s=max(30, args.timeout + 30))
+                    except Exception:
+                        pass
+                break
 
     # Build work list with stable index for duplicate-id safety
     work = []
@@ -644,6 +1060,9 @@ def main():
                 abort_reason = "budget_exceeded"
                 aborted = True
                 abort_now = True
+                continue
+            if it.get('_dedupe_of'):
+                emit(normalize_item(it, None, status_override=STATUS_ABORTED, err_override=f"deduped: identical code to {it.get('_dedupe_of')}", cause_override="duplicate_code_deduped", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
                 continue
             if it.get("_preflight_skip") and args.on_missing == 'skip':
                 missing = it.get('_missing_modules') or []
@@ -706,8 +1125,8 @@ def main():
 
         if abort_now and not to_send:
             if abort_reason == "budget_exceeded":
-                # remaining work already marked? mark rest
-                pass
+                for r in work[i:]:
+                    emit(normalize_item(r, None, status_override=STATUS_BUDGET_EXCEEDED, err_override="global wall budget exceeded", cause_override="global_wall_budget", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
             break
         if not to_send:
             continue
@@ -718,8 +1137,12 @@ def main():
             abort_reason = "budget_exceeded"
             break
 
+        _batch_ready_at = time.monotonic()
+        maybe_recycle_between_batches(to_send)
         # Send batch with index-based ids to avoid duplicate-id collision
-        batch_queue_ms = int((time.monotonic() - t_start) * 1000)
+        # queue_ms = local wait since this batch became ready (recycle warm),
+        # NOT elapsed-since-start (which inflated with every batch).
+        batch_queue_ms = int((time.monotonic() - _batch_ready_at) * 1000)
         snippets = []
         idx_map = {}
         for j, it in enumerate(to_send):
@@ -728,7 +1151,10 @@ def main():
             snippets.append({"id": sid, "code": it.get("code", ""), "reuse": it.get("reuse", True)})
 
         attempts = 0
-        max_attempts = 1 + max(0, int(args.max_retries))
+        # Multi-item batches are NOT whole-batch retried: the per-item
+        # fallback below is their single retry. Single-item batches may
+        # transport-retry once (that is their one retry).
+        max_attempts = 1 if len(to_send) > 1 else 1 + max_retries_eff
         res = None
         last_err = None
         rss_method = args.rss_method if not args.no_rss else 'unavailable'
@@ -747,7 +1173,7 @@ def main():
         if last_err is not None or not res or not isinstance(res.get("results"), list):
             # Poison-batch isolation: on batch transport failure, fall back to per-snippet checks
             # so one bad snippet doesn't mark healthy siblings as infra_error.
-            if len(to_send) > 1:
+            if len(to_send) > 1 and max_retries_eff >= 1:
                 per_item = []
                 all_failed = True
                 for it in to_send:
@@ -760,7 +1186,7 @@ def main():
                 if all_failed:
                     # genuine server/batch failure (not a single poison snippet)
                     for it in to_send:
-                        emit(normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"batch request failed: {last_err}", cause_override=likely_cause(str(last_err), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts))
+                        emit(normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"batch request failed: {last_err}", cause_override=likely_cause(str(last_err), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=2))
                         if args.early_abort:
                             aborted = True
                             abort_reason = "early_abort"
@@ -775,11 +1201,11 @@ def main():
                 # Mixed outcome: emit per-item results (isolated)
                 for it, sid, r1, e1 in per_item:
                     if e1 is not None or not r1 or not isinstance(r1.get("results"), list):
-                        rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"request failed after batch fallback: {e1}", cause_override=likely_cause(str(e1), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts+1)
+                        rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"request failed after batch fallback: {e1}", cause_override=likely_cause(str(e1), None), rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=2)
                     else:
                         by1 = {str(rr.get('id')): rr for rr in r1.get('results', []) if isinstance(rr, dict) and rr.get('id') is not None}
                         resp1 = by1.get(sid)
-                        rec = normalize_item(it, resp1, status_override=(STATUS_INFRA_ERROR if resp1 is None else None), err_override=("missing result from server" if resp1 is None else None), cause_override=("missing_result" if resp1 is None else None), rss_method=(r1.get('_rss_method') or rss_method or 'unavailable'), oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts+1, peak_rss_mb=r1.get('_peak_rss_mb'))
+                        rec = normalize_item(it, resp1, status_override=(STATUS_INFRA_ERROR if resp1 is None else None), err_override=("missing result from server" if resp1 is None else None), cause_override=("missing_result" if resp1 is None else None), rss_method=(r1.get('_rss_method') or rss_method or 'unavailable'), oom_available=OOM_AVAILABLE, recovered=False, attempts=1, peak_rss_mb=r1.get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=r1.get('_header_ms'))
                     emit(rec)
                     if args.early_abort and rec["status"] != STATUS_OK:
                         aborted = True
@@ -822,9 +1248,15 @@ def main():
                 rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override="missing result from server", cause_override="missing_result", rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=res.get('_header_ms'))
             else:
                 rec = normalize_item(it, resp, rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=res.get('_header_ms'))
+                if attempts > 1 and rec.get('status') == STATUS_OK:
+                    rec['recovered'] = True
+                if attempts > 1 and rec.get('status') in (STATUS_ELAB_ERROR, STATUS_SORRY, STATUS_MODULE_NOT_FOUND, STATUS_UNSAFE_REJECTED):
+                    # Earlier attempts failed at transport (no completed check);
+                    # this deterministic result is the first completed attempt.
+                    rec['attempts'] = 1
 
             # Per-candidate retry on suspect crash (single snippet, fresh request)
-            if should_retry(rec, attempts - 1) and max_attempts > 1:
+            if should_retry(rec, attempts - 1):
                 cause = rec.get('likely_cause')
                 do_restart(cause or rec.get('status'))
                 body2 = {"snippets": [{"id": sid, "code": it.get("code", ""), "reuse": False}], "timeout": max(5, args.timeout), "infotree_type": args.infotree, "debug": bool(args.debug), "reuse": False, "max_retries": 0, "repl_exe": (None if args.no_rss else args.repl_exe), "rss_method": args.rss_method}
@@ -861,14 +1293,33 @@ def main():
         if aborted:
             break
 
+    _times_ms = [r.get("body_ms") for r in emitted_records if isinstance(r.get("body_ms"), (int, float))]
+    _max_file_s = round(max(_times_ms) / 1000.0, 3) if _times_ms else None
+    _serial_total_s = round(sum(_times_ms) / 1000.0, 3) if _times_ms else None
+    _raw_ceiling = (_serial_total_s / _max_file_s) if (_serial_total_s and _max_file_s) else None
+    _speedup_ceiling = round(min(float(args.batch_size), _raw_ceiling), 3) if _raw_ceiling else None
+    _tail_note = (f"Wall time is bounded below by the largest single-file time (max {_max_file_s}s). "
+                  f"At W={args.batch_size} workers on this sample, speedup ceiling \u2248 serial_total / max_file_time = {_speedup_ceiling}\u00d7 (W = --batch-size dispatch width; server MAX_REPLS is the real parallelism).") if _max_file_s else "Wall time is bounded below by the largest single-file time (max n/a). At W workers on this sample, speedup ceiling \u2248 serial_total / max_file_time."
     summary = {
         "schema_version": SCHEMA_VERSION,
         "total": len(items),
+        "raw_count": raw_count,
+        "unique_count": dedupe_stats["unique"],
+        "deduped_count": dedupe_stats["deduped"],
+        "dedupe": dedupe_stats,
+        "max_file_s": _max_file_s,
+        "serial_total_s": _serial_total_s,
+        "speedup_ceiling": _speedup_ceiling,
+        "tail_ceiling_note": _tail_note,
+        "recycle_count": recycle_count,
+        "rss_watchdog": {"enabled": bool(getattr(args, 'rss_watchdog', True)), "per_repl_budget_mb": per_repl_budget_mb, "recycle_log": args.recycle_log, "recycle_count": recycle_count, "mode": "requires_server_patch_on_release" if not args.server_restart_cmd else "server_patch_on_release+wrapper_restart_between_batches", "note": "Per-REPL recycle on release requires patches/kimina-rss-watchdog.patch on the server; wrapper restart additionally requires --server-restart-cmd. Never mid-request."},
+        "retry_policy": "deterministic first-completed results (sorry/elab_error/module_not_found): attempts=1, recovered=false, never retried; unsafe_rejected (local, not dispatched): attempts=0; transient (timeout/oom/infra_error with repl_crash*/repl_killed_by_rlimit/repl_no_output*/json_decode_fail*/http_500/server_unreachable/no_available_repl/missing_result/repl_error_message/unrecognized_response_shape): exactly one retry when --max-retries>=1 (recovered=true only if final ok, attempts=2); multi-item transport failure: per-item fallback is the one retry (completed fallback result attempts=1, transport-fail attempts=2); not-checked (aborted/budget/input_load_error) attempts=0",
         "counts": counts,
         "aborted": aborted,
         "abort_reason": abort_reason,
         "wall_s": round(elapsed(), 3),
-        "rss_method": args.rss_method if not args.no_rss else 'unavailable',
+        "warmup_wall_s": warmup_wall_s,
+        "rss_method": (args.rss_method if any(isinstance(r.get("peak_rss_mb"), (int, float)) for r in emitted_records) else 'unavailable'),
         "oom_available": bool(OOM_AVAILABLE),
         "status_enum_emitted": [STATUS_OK, STATUS_SORRY, STATUS_KERNEL_REJECT, STATUS_ELAB_ERROR, STATUS_TIMEOUT, STATUS_OOM, STATUS_INFRA_ERROR, STATUS_BUDGET_EXCEEDED, STATUS_ABORTED, STATUS_UNSAFE_REJECTED, STATUS_MODULE_NOT_FOUND],
         "notes": {
@@ -887,4 +1338,12 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == 'serve':
+        raise SystemExit(cmd_serve(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'serial':
+        raise SystemExit(cmd_serial(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'report-speedup':
+        raise SystemExit(cmd_report_speedup(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'check':
+        sys.argv = [sys.argv[0]] + sys.argv[2:]
     main()

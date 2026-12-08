@@ -35,4 +35,13 @@ t('segfault', {'error': 'REPL process produced no output (exit=-11)', 'response'
 # 11. elab error
 t('elab', {'response': {'env': 0, 'messages': [{'severity':'error','data':'unknown identifier x'}], 'sorries': []}, 'error': None}, STATUS_ELAB_ERROR, 'lean_error_message')
 
+# 12. malformed message entries must NOT be ok (B1)
+t('malformed_msg_empty', {'response': {'env': 1, 'messages': [{}]}, 'error': None}, STATUS_INFRA_ERROR, 'unrecognized_response_shape')
+t('malformed_msg_bad_severity', {'response': {'env': 1, 'messages': [{'severity':'bogus','data':'hi'}]}, 'error': None}, STATUS_INFRA_ERROR, 'unrecognized_response_shape')
+t('malformed_msg_nonstr_data', {'response': {'env': 1, 'messages': [{'severity':'info','data':123}]}, 'error': None}, STATUS_INFRA_ERROR, 'unrecognized_response_shape')
+t('malformed_msg_missing_data', {'response': {'env': 1, 'messages': [{'severity':'error'}]}, 'error': None}, STATUS_INFRA_ERROR, 'unrecognized_response_shape')
+# 13. sorry text at any non-error severity -> sorry (never ok)
+t('sorry_warning_text', {'response': {'env': 1, 'messages': [{'severity':'warning','data':"declaration uses 'sorry'"}]}, 'error': None}, STATUS_SORRY, 'sorry')
+t('sorry_info_text', {'response': {'env': 1, 'messages': [{'severity':'info','data':'sorry'}]}, 'error': None}, STATUS_SORRY, 'sorry')
+
 print('ALL CLASSIFY TESTS PASS')

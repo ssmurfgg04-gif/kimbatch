@@ -1,0 +1,33 @@
+diff --git a/server/routers/health.py b/server/routers/health.py
+index ce89bcd..d85644b 100644
+--- a/server/routers/health.py
++++ b/server/routers/health.py
+@@ -1,6 +1,13 @@
++import os
++import time
++
+ from fastapi import APIRouter
+ 
++from ..__version__ import __version__
++from ..settings import settings
++
+ router = APIRouter()
++_STARTED_AT = time.time()
+ 
+ 
+ # TODO: add stats endpoint in webapp typescript
+@@ -9,5 +16,12 @@ router = APIRouter()
+ @router.get("/health")
+ @router.get("/health/", include_in_schema=False)
+ @router.get("/", include_in_schema=False)
+-async def get_health() -> dict[str, str]:
+-    return {"status": "ok"}
++async def get_health() -> dict[str, object]:
++    return {
++        "status": "ok",
++        "project_dir": str(settings.project_dir),
++        "repl_count": int(settings.max_repls),
++        "kimina_version": __version__,
++        "oom_patch": os.environ.get("KIMINA_OOM_PATCH") == "1",
++        "uptime": round(time.time() - _STARTED_AT, 3),
++    }
