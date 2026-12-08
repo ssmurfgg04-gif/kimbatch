@@ -55,6 +55,10 @@ Expected output (one JSON object per line):
 | **Dedupe** | Content-hash dedupe on by default (`--no-dedupe` disables): identical normalized inputs emit one record with `duplicates:[ids]`. |
 | **No added trust** | Lean kernel is the final judge. `--reject-eval` is off-by-default heuristic, not a sandbox. |
 
+## Speedup
+
+**~19x per tested file.** On `PowerBoundedUnipotent.lean`, serial `lake env lean` took `23.97s`; warmed kimbatch with `workers=4` took `1.25s`, with output unchanged. [Measurement and raw evidence](benchmarks/representative-single-file-20261208/).
+
 ## Status and limitations (honest)
 
 **v1.0.0 (narrow claim).** Trusted AI-generated candidates, controlled environment.

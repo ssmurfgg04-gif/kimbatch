@@ -1,0 +1,61 @@
+{
+  "id": "PowerBoundedUnipotent",
+  "path": "lean/OAI/Probability/CriticalPercolation/LinearGroups/PowerBoundedUnipotent.lean",
+  "file_bytes": 2376,
+  "imports": ["Mathlib"],
+  "status": "ok",
+  "output_unchanged_across_runs": true,
+  "output_fields_checked": ["id", "path", "status", "messages", "detail", "error"],
+  "attempts": 1,
+  "recovered": false,
+  "serial": {
+    "runner": "lake env lean",
+    "header_ms": 0,
+    "body_ms": 23772,
+    "total_ms": 23772,
+    "wrapper_wall_s": 23.97,
+    "note": "serial body includes cold per-process header loading; header_ms is not separately instrumented"
+  },
+  "kimbatch_workers1_run1": {
+    "body_ms": 1233,
+    "header_ms": 137,
+    "total_ms": 1370,
+    "wrapper_wall_s": 1.57
+  },
+  "kimbatch_workers1_run2": {
+    "body_ms": 1156,
+    "header_ms": 141,
+    "total_ms": 1297,
+    "wrapper_wall_s": 1.30
+  },
+  "kimbatch_workers4_run1": {
+    "body_ms": 1058,
+    "header_ms": 106,
+    "total_ms": 1164,
+    "wrapper_wall_s": 1.36
+  },
+  "kimbatch_workers4_run2": {
+    "body_ms": 1119,
+    "header_ms": 128,
+    "total_ms": 1247,
+    "wrapper_wall_s": 1.25
+  },
+  "speedup_workers4_run2": {
+    "serial_over_kimbatch_wrapper_wall": 19.176,
+    "serial_over_kimbatch_inner_total": 19.063,
+    "scope": "per-file; not aggregate"
+  },
+  "workers1_vs_workers4_single_test": {
+    "note": "cannot show multi-file scaling"
+  },
+  "separate_corpus_headline": {
+    "evidence": "../aws-sample-20261208/summary.json",
+    "sample": "100-file Class A stratified sample",
+    "workers": 4,
+    "warmup_excluded": true,
+    "serial_total_s": 1584.328,
+    "parallel_wall_s": 309.243,
+    "speedup": 5.123,
+    "scope": "old kimbatch; separate run; not evidence that this single test totals 19x"
+  }
+}
