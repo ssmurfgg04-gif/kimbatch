@@ -21,7 +21,7 @@ Notes / limitations (ship with these understood):
 - Global budget is dispatch-side (coarse); in-flight batch may finish.
 """
 from __future__ import annotations
-import argparse, json, os, pathlib, sys, time, urllib.request
+import argparse, json, os, pathlib, re, subprocess, sys, time, urllib.request
 from typing import Any
 
 STATUS_OK = "ok"
@@ -34,7 +34,8 @@ STATUS_INFRA_ERROR = "infra_error"
 STATUS_BUDGET_EXCEEDED = "budget_exceeded"
 STATUS_ABORTED = "aborted"
 STATUS_UNSAFE_REJECTED = "unsafe_rejected"
-SCHEMA_VERSION = "1.0.0"
+STATUS_MODULE_NOT_FOUND = "module_not_found"
+SCHEMA_VERSION = "1.1.0"
 
 OOM_SIGNALS = ("bad_alloc", "cannot allocate memory", "out of memory", "oom-kill", "oom_kill", "out_of_memory", "signal 9", "sigkill", "likely oom", "rlimit_as")
 TIMEOUT_SIGNALS = ("timed out", "timeout")
@@ -72,7 +73,8 @@ def classify(resp: dict[str, Any]) -> tuple[str, str | None, str | None]:
             return STATUS_TIMEOUT, err, "timeout"
         if any(s in err_l for s in OOM_SIGNALS):
             # explicit OOM signal (patch or runtime message)
-            return STATUS_OOM, err, "repl_crash_after_large_alloc_or_oom_signal"
+            cause = "repl_killed_by_rlimit" if ("rlimit" in err_l or "killed by rlimit_as/oom" in err_l or any(x in err_l for x in ("exit=134","exit=-6","sigabrt"))) else "repl_crash_after_large_alloc_or_oom_signal"
+            return STATUS_OOM, err, cause
         if "produced no output" in err_l and "exit=" in err_l:
             # No-output REPL death. Only call it OOM when there is positive evidence.
             # exit=None is ambiguous (killed before reaped / timeout path) -> infra_error.
@@ -217,8 +219,15 @@ def post_check(base: str, snippets: list[dict[str, Any]], timeout: float, reuse:
         sampler = threading.Thread(target=_sample_repl_rss_mb, args=(repl_exe, stop, rss, clear_rss), daemon=True)
         sampler.start()
     try:
+        t_send = time.monotonic()
         with urllib.request.urlopen(req, timeout=max(timeout*len(snippets), timeout+30)) as r:
-            res = json.loads(r.read())
+            first = r.read(1)
+            t_first = time.monotonic()
+            rest = r.read()
+            res = json.loads((first or b'') + (rest or b''))
+            header_ms = int((t_first - t_send) * 1000)
+    except Exception:
+        raise
     finally:
         stop.set()
         if sampler: sampler.join(timeout=1)
@@ -226,6 +235,7 @@ def post_check(base: str, snippets: list[dict[str, Any]], timeout: float, reuse:
     raw = rss.get('rss_method','unavailable') if sampler else 'unavailable'
     res['_rss_method'] = 'vmrss' if str(raw).startswith('vmrss') or str(raw).startswith('vmhwm') else 'unavailable'
     res['_peak_rss_mb'] = rss.get('peak_rss_mb') if rss_method == 'vmrss' else None
+    res['_header_ms'] = max(0, header_ms)
     return res
 
 
@@ -247,12 +257,12 @@ def call_server(base: str, body: dict[str, Any], timeout_s: float = 60.0):
 SUSPECT_STATUSES = {STATUS_OOM, STATUS_INFRA_ERROR, STATUS_TIMEOUT}
 SUSPECT_CAUSES = {"repl_crash_after_large_alloc_or_oom_signal","repl_no_output_likely_oom","repl_no_output_exit","json_decode_fail_or_repl_died","http_500","no_available_repl","server_unreachable"}
 
-def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1, peak_rss_mb: Any=None) -> dict[str, Any]:
+def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_override: str|None=None, err_override: str|None=None, cause_override: str|None=None, rss_method: str|None=None, oom_available: bool|None=None, recovered: bool=False, attempts: int=1, peak_rss_mb: Any=None, queue_ms: int|None=None, header_ms_batch: int|None=None) -> dict[str, Any]:
     if resp is None:
         status = status_override or STATUS_INFRA_ERROR
         detail = err_override
         cause = cause_override or likely_cause(err_override, None)
-        wall_ms = None
+        body_ms = None
         raw_error = err_override
         messages_summary = None
         repl_uuid = None
@@ -261,7 +271,7 @@ def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_
         if status_override:
             status, detail, cause = status_override, (err_override or detail), (cause_override or cause)
         wall_s = resp.get("time") if isinstance(resp, dict) else None
-        wall_ms = int(wall_s*1000) if isinstance(wall_s,(int,float)) else None
+        body_ms = int(wall_s*1000) if isinstance(wall_s,(int,float)) else None
         raw_error = resp.get("error") if isinstance(resp, dict) else None
         payload = resp.get("response") if isinstance(resp, dict) else None
         if not isinstance(payload, dict):
@@ -278,13 +288,25 @@ def normalize_item(item: dict[str, Any], resp: dict[str, Any] | None, *, status_
         if not isinstance(diag, dict):
             diag = {}
         repl_uuid = diag.get("repl_uuid")
+    header_ms = (max(0, int(header_ms_batch) - int(body_ms)) if (isinstance(header_ms_batch,(int,float)) and isinstance(body_ms,(int,float))) else (int(header_ms_batch) if isinstance(header_ms_batch,(int,float)) else None))
+    q_ms = int(queue_ms) if isinstance(queue_ms,(int,float)) else None
+    if isinstance(body_ms,(int,float)) and isinstance(header_ms_batch,(int,float)):
+        total_ms = int(q_ms or 0) + max(0, int(header_ms_batch) - int(body_ms)) + int(body_ms)
+    elif isinstance(body_ms,(int,float)):
+        total_ms = int(q_ms or 0) + int(body_ms)
+    else:
+        total_ms = None
     rec = {
-        "schema_version": "1.0.0",
+        "schema_version": SCHEMA_VERSION,
         "id": item["id"],
         "path": item.get("path"),
         "status": status,
         "likely_cause": cause,
-        "wall_ms": wall_ms,
+        "body_ms": body_ms,
+        "header_ms": header_ms,
+        "queue_ms": q_ms,
+        "total_ms": total_ms,
+        "wall_ms": total_ms,  # deprecated alias for total_ms
         "peak_rss_mb": (peak_rss_mb if (rss_method=='vmrss' and isinstance(peak_rss_mb, (int,float))) else None),
         "rss_method": rss_method or "unavailable",
         "cache": {"reuse": bool(item.get("reuse", True))},
@@ -377,6 +399,118 @@ OOM_AVAILABLE = None
 RSS_METHOD_DEFAULT = 'unavailable'
 
 
+IMPORT_RE = re.compile(r'^\s*import\s+([A-Za-z0-9_\.]+)')
+
+def parse_imports(code: str) -> list[str]:
+    mods = []
+    for line in (code or '').splitlines():
+        m = IMPORT_RE.match(line)
+        if m:
+            mods.append(m.group(1))
+        # stop scanning after first non-import non-empty non-comment once imports started? keep simple
+    # de-dup preserve order
+    seen=set(); out=[]
+    for m in mods:
+        if m not in seen:
+            seen.add(m); out.append(m)
+    return out
+
+def _module_to_rel(module: str) -> str:
+    return module.replace('.', os.sep)
+
+def _collect_olean_dirs(project_dir: str) -> list[str]:
+    dirs = []
+    root = pathlib.Path(project_dir)
+    # project lib
+    p = root / '.lake' / 'build' / 'lib' / 'lean'
+    if p.is_dir(): dirs.append(str(p))
+    # package libs
+    pkg = root / '.lake' / 'packages'
+    if pkg.is_dir():
+        for d in pkg.glob('*/.lake/build/lib/lean'):
+            if d.is_dir(): dirs.append(str(d))
+    # toolchain/lib/lean (best-effort)
+    try:
+        r = subprocess.run(['lean', '--print-libdir'], capture_output=True, text=True, timeout=10)
+        if r.returncode == 0:
+            lib = r.stdout.strip()
+            if lib and os.path.isdir(lib): dirs.append(lib)
+    except Exception:
+        pass
+    # de-dup
+    seen=set(); out=[]
+    for d in dirs:
+        if d not in seen:
+            seen.add(d); out.append(d)
+    return out
+
+def _has_olean(module: str, olean_dirs: list[str]) -> bool:
+    rel = _module_to_rel(module) + '.olean'
+    for d in olean_dirs:
+        if os.path.exists(os.path.join(d, rel)):
+            return True
+    return False
+
+def _exists_lean_source(module: str, project_dir: str) -> bool:
+    rel = _module_to_rel(module) + '.lean'
+    root = pathlib.Path(project_dir)
+    # common source locations
+    candidates = [root / rel, root / 'lean' / rel, root / 'src' / rel]
+    for c in candidates:
+        if c.exists():
+            return True
+    # package sources (best-effort)
+    pkg = root / '.lake' / 'packages'
+    if pkg.is_dir():
+        for c in pkg.glob('*/' + rel):
+            if c.exists(): return True
+        for c in pkg.glob('*/lean/' + rel):
+            if c.exists(): return True
+    # fallback: shallow walk limited
+    # avoid full expensive walk; check top-level lean dirs
+    for base in [root, root/'lean', root/'src']:
+        if base.is_dir():
+            cand = base / rel
+            if cand.exists(): return True
+    return False
+
+def preflight_items(items: list[dict[str,Any]], project_dir: str|None, on_missing: str) -> tuple[list[dict[str,Any]], dict[str,Any]]:
+    report = {'schema_version':'1.1.0','project_dir':project_dir,'on_missing':on_missing,'total':len(items),'resolvable':0,'missing_in_repo':0,'missing_external':0,'items':[]}
+    if not project_dir:
+        for it in items:
+            report['items'].append({'id':it.get('id'),'class':'unchecked'})
+        return items, report
+    olean_dirs = _collect_olean_dirs(project_dir)
+    out = []
+    for it in items:
+        code = it.get('code') if isinstance(it.get('code'), str) else ''
+        mods = parse_imports(code)
+        missing = []
+        missing_classes = []
+        for m in mods:
+            if _has_olean(m, olean_dirs):
+                continue
+            if _exists_lean_source(m, project_dir):
+                missing.append(m); missing_classes.append('missing_in_repo')
+            else:
+                missing.append(m); missing_classes.append('missing_external')
+        if not missing:
+            cls = 'resolvable'
+            report['resolvable'] += 1
+            rec = dict(it)
+        else:
+            # classify by worst: external > in_repo (either is missing)
+            cls = 'missing_external' if 'missing_external' in missing_classes else 'missing_in_repo'
+            report[cls] += 1
+            rec = dict(it)
+            rec['_preflight_class'] = cls
+            rec['_missing_modules'] = missing
+            if on_missing in ('skip','fail'):
+                rec['_preflight_skip'] = True
+        report['items'].append({'id':it.get('id'),'path':it.get('path'),'class':cls,'missing':missing})
+        out.append(rec)
+    return out, report
+
 def main():
     global OOM_AVAILABLE, RSS_METHOD_DEFAULT
     ap = argparse.ArgumentParser(description="Kimina batch wrapper (status/budget/priority/early-abort/JSONL)")
@@ -393,11 +527,15 @@ def main():
     ap.add_argument("--infotree", default=None)
     ap.add_argument("--repl-exe", default=os.environ.get("KIMINA_REPL_EXE", REPL_EXE_DEFAULT), help="REPL binary path for best-effort peak RSS sampling (Linux /proc)")
     ap.add_argument("--no-rss", action="store_true", help="disable peak RSS sampling")
-    ap.add_argument("--rss-method", choices=["unavailable","vmrss"], default="unavailable", help="Default unavailable (no misleading constant). vmrss = best-effort Linux /proc VmRSS peak sampling.")
+    ap.add_argument("--rss-method", choices=["unavailable","vmrss"], default=("vmrss" if sys.platform.startswith("linux") else "unavailable"), help="Default vmrss on Linux (best-effort /proc VmRSS peak sampling), unavailable otherwise.")
     ap.add_argument("--reject-eval", action="store_true", help="best-effort heuristic; reject candidates containing #eval/#run_cmd/native_decide/unsafe/IO.Process (off by default)")
     ap.add_argument("--max-retries", type=int, default=1, help="max retry attempts for suspect crash/infra cases (0 disables)")
     ap.add_argument("--restart-on-crash", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--server-restart-cmd", default=None)
+    ap.add_argument("--project-dir", default=None, help="Lean project root for import preflight (resolve .olean/.lean)")
+    ap.add_argument("--on-missing", choices=["fail","skip","build"], default="skip", help="Preflight action for missing imports: skip=mark module_not_found, fail=stop before dispatch, build=pass through (caller builds)")
+    ap.add_argument("--preflight-report", default=None, help="Write preflight JSON report to this path (default: <out>.preflight.json when --out is a file)")
+    ap.add_argument("--no-preflight", action="store_true", help="Disable import preflight even if --project-dir is set")
     args = ap.parse_args()
 
     if args.workers is not None:
@@ -407,9 +545,42 @@ def main():
         OOM_AVAILABLE = False
     if OOM_AVAILABLE is False:
         print('WARNING: KIMINA_OOM_PATCH not set to 1. OOM may surface as infra_error depending on upstream.', file=sys.stderr)
+    # Fix 2(a): memory/risk warning (best-effort)
+    try:
+        mem_kb = None
+        for line in open('/proc/meminfo'):
+            if line.startswith('MemTotal:'):
+                mem_kb = int(line.split()[1]); break
+        if mem_kb:
+            phys_gb = mem_kb / (1024*1024)
+            num_repls = int(os.environ.get('LEAN_SERVER_MAX_REPLS') or os.environ.get('MAX_REPLS') or '4')
+            est = num_repls * 3.5
+            if est > 0.8 * phys_gb:
+                print(f'WARNING: {num_repls} REPLs x 3.5GB ~= {est:.1f}GB > {0.8*phys_gb:.1f}GB physical ({phys_gb:.1f}GB). Expect swap/OOM; reduce --workers/MAX_REPLS or use a larger machine. Recommended MAX_REPL_MEM >= 32G per REPL for Mathlib; scale down REPL count on small RAM.', file=sys.stderr)
+    except Exception:
+        pass
 
     items = order_items(load_items(args.input), args.order)
-    out = sys.stdout if args.out == "-" else open(args.out, "w")
+    preflight_report = None
+    if args.project_dir and not args.no_preflight:
+        items, preflight_report = preflight_items(items, args.project_dir, args.on_missing)
+    else:
+        # still produce lightweight report when project-dir given? no
+        _, preflight_report = preflight_items(items, None, args.on_missing)
+    out_path = args.out
+    # write preflight report
+    preflight_path = args.preflight_report
+    if preflight_path is None and out_path and out_path != '-':
+        preflight_path = out_path + '.preflight.json'
+    if preflight_path and preflight_report is not None:
+        try:
+            pathlib.Path(preflight_path).write_text(json.dumps(preflight_report, ensure_ascii=False, indent=2) + "\n")
+        except Exception as e:
+            print(f'WARNING: failed to write preflight report: {e}', file=sys.stderr)
+    if args.on_missing == 'fail' and preflight_report and (preflight_report.get('missing_in_repo',0) + preflight_report.get('missing_external',0) > 0):
+        print(json.dumps({'error':'preflight_missing_imports','missing_in_repo':preflight_report.get('missing_in_repo',0),'missing_external':preflight_report.get('missing_external',0),'report':preflight_path}, ensure_ascii=False), file=sys.stderr)
+        raise SystemExit(2)
+    out = sys.stdout if out_path == "-" else open(out_path, "w")
     t_start = time.monotonic()
     aborted = False
     abort_reason = None
@@ -474,6 +645,21 @@ def main():
                 aborted = True
                 abort_now = True
                 continue
+            if it.get("_preflight_skip") and args.on_missing == 'skip':
+                missing = it.get('_missing_modules') or []
+                cls = it.get('_preflight_class') or 'missing_external'
+                emit(normalize_item(it, None, status_override=STATUS_MODULE_NOT_FOUND, err_override=f"module_not_found: {','.join(missing) if missing else 'unknown'}", cause_override=cls, rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=1))
+                if args.early_abort:
+                    aborted = True
+                    abort_reason = "early_abort"
+                    rest = list(to_send) + [x for x in batch[batch.index(it)+1:]] + work[i:]
+                    for r in rest:
+                        emit(normalize_item(r, None, status_override=STATUS_ABORTED, err_override="aborted due to prior failure (not checked)", cause_override="early_abort", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
+                    work = []
+                    to_send = []
+                    abort_now = True
+                    break
+                continue
             load_err = it.get("_load_error")
             if load_err:
                 emit(normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override=f"input load error: {load_err}", cause_override="input_load_error", rss_method='unavailable', oom_available=OOM_AVAILABLE, recovered=False, attempts=0))
@@ -533,6 +719,7 @@ def main():
             break
 
         # Send batch with index-based ids to avoid duplicate-id collision
+        batch_queue_ms = int((time.monotonic() - t_start) * 1000)
         snippets = []
         idx_map = {}
         for j, it in enumerate(to_send):
@@ -632,9 +819,9 @@ def main():
             sid = f"__idx_{it['_idx']}__"
             resp = results_by_sid.get(sid)
             if resp is None:
-                rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override="missing result from server", cause_override="missing_result", rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'))
+                rec = normalize_item(it, None, status_override=STATUS_INFRA_ERROR, err_override="missing result from server", cause_override="missing_result", rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=res.get('_header_ms'))
             else:
-                rec = normalize_item(it, resp, rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'))
+                rec = normalize_item(it, resp, rss_method=rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=attempts, peak_rss_mb=res.get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=res.get('_header_ms'))
 
             # Per-candidate retry on suspect crash (single snippet, fresh request)
             if should_retry(rec, attempts - 1) and max_attempts > 1:
@@ -651,7 +838,7 @@ def main():
                         rec['recovered'] = False
                         rec['likely_cause'] = rec.get('likely_cause') or 'missing_result_after_retry'
                     else:
-                        rec2 = normalize_item(it, resp2, rss_method=res2.get('_rss_method') or rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=retried, peak_rss_mb=(res2 or {}).get('_peak_rss_mb'))
+                        rec2 = normalize_item(it, resp2, rss_method=res2.get('_rss_method') or rss_method, oom_available=OOM_AVAILABLE, recovered=False, attempts=retried, peak_rss_mb=(res2 or {}).get('_peak_rss_mb'), queue_ms=batch_queue_ms, header_ms_batch=(res2 or {}).get('_header_ms'))
                         rec2['recovered'] = (rec2['status'] == STATUS_OK)
                         rec = rec2
                 else:
@@ -683,12 +870,13 @@ def main():
         "wall_s": round(elapsed(), 3),
         "rss_method": args.rss_method if not args.no_rss else 'unavailable',
         "oom_available": bool(OOM_AVAILABLE),
-        "status_enum_emitted": [STATUS_OK, STATUS_SORRY, STATUS_KERNEL_REJECT, STATUS_ELAB_ERROR, STATUS_TIMEOUT, STATUS_OOM, STATUS_INFRA_ERROR, STATUS_BUDGET_EXCEEDED, STATUS_ABORTED, STATUS_UNSAFE_REJECTED],
+        "status_enum_emitted": [STATUS_OK, STATUS_SORRY, STATUS_KERNEL_REJECT, STATUS_ELAB_ERROR, STATUS_TIMEOUT, STATUS_OOM, STATUS_INFRA_ERROR, STATUS_BUDGET_EXCEEDED, STATUS_ABORTED, STATUS_UNSAFE_REJECTED, STATUS_MODULE_NOT_FOUND],
         "notes": {
             "oom": "emitted on explicit OOM signal or positive-evidence no-output death (exit=-9/-6/137/rlimit_as); ambiguous no-output -> infra_error",
             "kernel_reject": "reserved/not emitted; mapped to elab_error",
             "sorry": "non-ok (includes admit)",
             "peak_rss_mb": "best-effort Linux /proc VmRSS sampling; null when unavailable",
+            "timing": "body_ms=server-reported; header_ms=batch first-byte minus body_ms (clamped>=0); queue_ms=local queue wait; total_ms=queue+header+body; wall_ms deprecated alias for total_ms",
             "recovered": "true only when final status is ok after retry (attempts>1)",
             "ok_meaning": "Lean check returned no error and no sorry; does not prove requested theorem statement or audit axioms"
         }

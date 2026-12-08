@@ -25,7 +25,7 @@ t('sorry', {'response': {'env': 1, 'messages': [{'severity':'warning','data':'so
 # 6. timeout
 t('timeout', {'error': 'timeout', 'response': None}, STATUS_TIMEOUT, 'timeout')
 # 7. oom explicit
-t('oom_explicit', {'error': 'REPL process produced no output (exit=-9); possible OOM/RLIMIT_AS or crash', 'response': None}, STATUS_OOM, 'repl_crash_after_large_alloc_or_oom_signal')
+t('oom_explicit', {'error': 'REPL process produced no output (exit=-9); possible OOM/RLIMIT_AS or crash', 'response': None}, STATUS_OOM, 'repl_killed_by_rlimit')
 # 8. ambiguous no-output -> infra_error (NOT oom)
 t('ambiguous_exit_none', {'error': 'REPL process produced no output (exit=None)', 'response': None}, STATUS_INFRA_ERROR, 'repl_no_output_exit')
 # 9. positive-evidence exit code -> oom

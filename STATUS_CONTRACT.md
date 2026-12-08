@@ -1,8 +1,8 @@
-# Status contract (schema_version 1.0.0)
+# Status contract (schema_version 1.1.0)
 
 Per-candidate JSONL record (one per line):
 
-- `schema_version`: `"1.0.0"`
+- `schema_version`: `"1.1.0"` (additive; 1.0.0 consumers should ignore unknown fields)
 - `id`: candidate id
 - `status`: one of
   - `ok` — Lean check returned no error and no `sorry` (see "ok meaning" below)
@@ -14,12 +14,17 @@ Per-candidate JSONL record (one per line):
   - `budget_exceeded` — global wall budget exhausted before this candidate
   - `aborted` — not checked because an earlier failure triggered `--early-abort`
   - `unsafe_rejected` — rejected locally by `--reject-eval` heuristic (not sent to server)
+  - `module_not_found` — preflight: required import missing on project search path (deterministic, no retry)
 - `likely_cause`: stable reason token (see `LIKELY_CAUSE.md`)
 - `detail` / `error`: human detail (may be null)
-- `wall_ms`: server-reported per-snippet wall time (ms) when available; null otherwise (not wrapper batch wall)
-- `peak_rss_mb`: best-effort batch-level sampled peak RSS in MB (Linux /proc VmHWM) when `rss_method=vmrss`; null when unavailable/default. Not per-snippet.
+- `body_ms`: server-reported per-snippet execution time (ms) when available.
+- `header_ms`: batch request-send to first-response-byte minus `body_ms` (clamped >=0); null when unavailable.
+- `queue_ms`: local queue wait before batch dispatch (ms); null when unavailable.
+- `total_ms`: `queue_ms + header_ms + body_ms` (best-effort).
+- `wall_ms`: deprecated alias for `total_ms`.
+- `peak_rss_mb`: best-effort batch-level sampled peak RSS in MB (Linux /proc VmHWM/VmRSS) when `rss_method=vmrss`; null when unavailable/default. Not per-snippet.
 - `rss_method`: `unavailable` (default) or `vmrss` (best-effort Linux `/proc` sampling)
-- `oom_available`: whether runner declared patched Kimina via `KIMINA_OOM_PATCH=1`
+- `oom_available`: operator-declared (`KIMINA_OOM_PATCH=1`); not auto-probed
 - `recovered`: `true` **only when the final status is `ok` after a retry** (`attempts > 1`). A retried non-ok stays `false`.
 - `attempts`: number of attempts made (0 for locally-rejected/not-checked records such as `budget_exceeded` / `aborted` / input-load errors)
 

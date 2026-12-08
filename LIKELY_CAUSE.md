@@ -6,6 +6,8 @@
 - `timeout` — per-snippet timeout / cancellation.
 - `repl_crash_after_large_alloc_or_oom_signal` — explicit OOM/alloc/RLIMIT signal.
 - `repl_no_output_likely_oom` — REPL produced no output with positive OOM/kill evidence (`exit=-9/-6/137/rlimit_as`).
+- `repl_killed_by_rlimit` — explicit RLIMIT_AS/OOM kill signal (e.g. exit 134/137/SIGABRT/SIGKILL).
+- `missing_in_repo` / `missing_external` — preflight import resolution (module not found on search path); deterministic, no retry.
 - `repl_no_output_exit` — REPL produced no output but exit is ambiguous (`exit=None`/unknown); classified as infra_error (not falsely labeled oom).
 - `json_decode_fail_or_repl_died` — server returned non-JSON / transport decode failure.
 - `http_500` — server returned HTTP 500.
