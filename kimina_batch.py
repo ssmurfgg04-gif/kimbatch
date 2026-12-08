@@ -301,7 +301,6 @@ def main():
     ap.add_argument("--repl-exe", default=os.environ.get("KIMINA_REPL_EXE", REPL_EXE_DEFAULT), help="REPL binary path for best-effort peak RSS sampling (Linux /proc)")
     ap.add_argument("--no-rss", action="store_true", help="disable peak RSS sampling")
     ap.add_argument("--rss-method", choices=["unavailable","vmrss"], default="unavailable", help="Default unavailable (no misleading constant). vmrss = best-effort Linux /proc VmRSS peak sampling.")
-    ap.add_argument("--rss-method", choices=["unavailable","vmrss"], default="unavailable", help="RSS sampling method. Default unavailable (no misleading constant). Use vmrss for best-effort Linux /proc VmRSS peak sampling.")
     ap.add_argument("--reject-eval", action="store_true", help="best-effort heuristic; reject candidates containing #eval/#run/native_decide/unsafe/IO.Process (off by default)")
     ap.add_argument("--max-retries", type=int, default=1)
     ap.add_argument("--restart-on-crash", action=argparse.BooleanOptionalAction, default=True)
