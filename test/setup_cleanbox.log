@@ -6,29 +6,29 @@ info: installing /home/runner/.elan/toolchains/leanprover--lean4---v4.37.0-rc2
 Cloning into '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/repl'...
 Already on 'master'
 Your branch is up to date with 'origin/master'.
-✔ [3/17] Built REPL.Frontend (527ms)
-✔ [6/37] Built REPL.JSON (846ms)
-✔ [8/37] Built REPL.Lean.ContextInfo (816ms)
-✔ [10/37] Built REPL.Util.Pickle (322ms)
-✔ [12/37] Built REPL.Util.Path (989ms)
-✔ [13/37] Built REPL.Lean.Replay (203ms)
-✔ [14/37] Built REPL.Lean.ContextInfo:c.o (63ms)
-✔ [17/37] Built REPL.Frontend:c.o (181ms)
-✔ [18/37] Built REPL.Util.Pickle:c.o (118ms)
-✔ [19/37] Built REPL.Util.Path:c.o (75ms)
-✔ [20/37] Built REPL.Lean.Replay:c.o (104ms)
-✔ [21/37] Built REPL.Lean.Environment (271ms)
-✔ [23/37] Built REPL.Lean.Environment:c.o (161ms)
-✔ [24/37] Built REPL.JSON:c.o (1.0s)
-✔ [25/37] Built REPL.Lean.InfoTree (1.1s)
-✔ [27/37] Built REPL.Snapshots (803ms)
-✔ [29/37] Built REPL.Lean.InfoTree:c.o (603ms)
-✔ [30/37] Built REPL.Lean.InfoTree.ToJson (728ms)
-✔ [32/37] Built REPL.Lean.InfoTree.ToJson:c.o (257ms)
-✔ [33/37] Built REPL.Snapshots:c.o (877ms)
-✔ [34/37] Built REPL.Main (1.1s)
-✔ [36/37] Built REPL.Main:c.o (1.3s)
-✔ [37/37] Built repl:exe (826ms)
+✔ [3/17] Built REPL.Frontend (625ms)
+✔ [5/19] Built REPL.Util.Pickle (348ms)
+✔ [7/21] Built REPL.Lean.ContextInfo (1.1s)
+✔ [10/37] Built REPL.Util.Path (1.4s)
+✔ [12/37] Built REPL.Lean.Replay (495ms)
+✔ [13/37] Built REPL.JSON (1.5s)
+✔ [14/37] Built REPL.Lean.ContextInfo:c.o (137ms)
+✔ [17/37] Built REPL.Frontend:c.o (365ms)
+✔ [18/37] Built REPL.Util.Path:c.o (167ms)
+✔ [19/37] Built REPL.Util.Pickle:c.o (243ms)
+✔ [20/37] Built REPL.Lean.Replay:c.o (209ms)
+✔ [21/37] Built REPL.Lean.Environment (402ms)
+✔ [23/37] Built REPL.Lean.Environment:c.o (254ms)
+✔ [24/37] Built REPL.Lean.InfoTree (1.7s)
+✔ [26/37] Built REPL.Snapshots (1.3s)
+✔ [28/37] Built REPL.JSON:c.o (1.8s)
+✔ [29/37] Built REPL.Lean.InfoTree:c.o (1.2s)
+✔ [30/37] Built REPL.Lean.InfoTree.ToJson (1.3s)
+✔ [32/37] Built REPL.Snapshots:c.o (1.4s)
+✔ [33/37] Built REPL.Lean.InfoTree.ToJson:c.o (476ms)
+✔ [34/37] Built REPL.Main (1.5s)
+✔ [36/37] Built REPL.Main:c.o (2.0s)
+✔ [37/37] Built repl:exe (963ms)
 Build completed successfully (37 jobs).
 Cloning into '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/kimina'...
 Already on 'main'
@@ -37,7 +37,7 @@ Requirement already satisfied: pip in ./.kimina-batchcheck-env/venv/lib/python3.
 Collecting pip
   Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
 Downloading pip-26.3-py3-none-any.whl (2.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 120.3 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 119.6 MB/s eta 0:00:00
 Installing collected packages: pip
   Attempting uninstall: pip
     Found existing installation: pip 25.0.1
@@ -214,7 +214,7 @@ Collecting zipp==3.23.0 (from -r /home/runner/work/kimbatch/kimbatch/.kimina-bat
   Downloading zipp-3.23.0-py3-none-any.whl.metadata (3.6 kB)
 Downloading aiohappyeyeballs-2.6.1-py3-none-any.whl (15 kB)
 Downloading aiohttp-3.12.14-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (1.7 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 177.5 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 182.2 MB/s  0:00:00
 Downloading multidict-6.6.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (256 kB)
 Downloading yarl-1.20.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (355 kB)
 Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
@@ -250,11 +250,11 @@ Downloading google_cloud_core-2.4.3-py2.py3-none-any.whl (29 kB)
 Downloading google_cloud_logging-3.12.1-py2.py3-none-any.whl (229 kB)
 Downloading grpc_google_iam_v1-0.14.2-py3-none-any.whl (19 kB)
 Downloading grpcio-1.73.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (6.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.0/6.0 MB 137.2 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.0/6.0 MB 299.0 MB/s  0:00:00
 Downloading grpcio_status-1.73.1-py3-none-any.whl (14 kB)
 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
 Downloading hf_xet-1.1.5-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.1 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.1/3.1 MB 124.8 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.1/3.1 MB 309.2 MB/s  0:00:00
 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
 Downloading huggingface_hub-0.33.4-py3-none-any.whl (515 kB)
@@ -266,30 +266,30 @@ Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
 Downloading MarkupSafe-3.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (23 kB)
 Downloading nodeenv-1.9.1-py2.py3-none-any.whl (22 kB)
 Downloading numpy-2.3.1-cp312-cp312-manylinux_2_28_x86_64.whl (16.6 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.6/16.6 MB 187.0 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.6/16.6 MB 279.2 MB/s  0:00:00
 Downloading opentelemetry_api-1.35.0-py3-none-any.whl (65 kB)
 Downloading packaging-25.0-py3-none-any.whl (66 kB)
 Downloading pandas-2.3.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (12.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 207.0 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 336.9 MB/s  0:00:00
 Downloading pip-25.1.1-py3-none-any.whl (1.8 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 283.3 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 288.4 MB/s  0:00:00
 Downloading prisma-0.15.0-py3-none-any.whl (173 kB)
 Downloading propcache-0.3.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (224 kB)
 Downloading psutil-7.0.0-cp36-abi3-manylinux_2_12_x86_64.manylinux2010_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl (277 kB)
 Downloading pyarrow-21.0.0-cp312-cp312-manylinux_2_28_x86_64.whl (42.8 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.8/42.8 MB 230.3 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.8/42.8 MB 321.6 MB/s  0:00:00
 Downloading pyasn1-0.6.1-py3-none-any.whl (83 kB)
 Downloading pyasn1_modules-0.4.2-py3-none-any.whl (181 kB)
 Downloading pydantic_core-2.33.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.0 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 329.9 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 310.7 MB/s  0:00:00
 Downloading pydantic_settings-2.10.1-py3-none-any.whl (45 kB)
 Downloading pygments-2.19.2-py3-none-any.whl (1.2 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 343.9 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 243.9 MB/s  0:00:00
 Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
 Downloading python_dotenv-1.1.1-py3-none-any.whl (20 kB)
 Downloading pytz-2025.2-py2.py3-none-any.whl (509 kB)
 Downloading PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (767 kB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 767.5/767.5 kB 247.9 MB/s  0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 767.5/767.5 kB 171.2 MB/s  0:00:00
 Downloading rich-14.0.0-py3-none-any.whl (243 kB)
 Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
@@ -391,11 +391,11 @@ Installing Prisma CLI
 Environment variables loaded from .env
 Prisma schema loaded from prisma/schema.prisma
 
-✔ Generated Prisma Client Python (v0.15.0) to ./../venv/lib/python3.12/site-packages/prisma in 218ms
+✔ Generated Prisma Client Python (v0.15.0) to ./../venv/lib/python3.12/site-packages/prisma in 211ms
 
 info: probeproj: no previous manifest, creating one from scratch
 info: toolchain not updated; already up-to-date
-✔ [3/5] Built Probe (114ms)
+✔ [3/5] Built Probe (160ms)
 Build completed successfully (5 jobs).
 PATCH_APPLIED=1
 Setup complete. REPL=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/repl/.lake/build/bin/repl PROJECT=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/probeproj
@@ -587,11 +587,11 @@ cp: warning: behavior of -n is non-portable and may change in future; use --upda
 Environment variables loaded from .env
 Prisma schema loaded from prisma/schema.prisma
 
-✔ Generated Prisma Client Python (v0.15.0) to ./../venv/lib/python3.12/site-packages/prisma in 122ms
+✔ Generated Prisma Client Python (v0.15.0) to ./../venv/lib/python3.12/site-packages/prisma in 210ms
 
 Build completed successfully (5 jobs).
 PATCH_ALREADY_APPLIED=1
 Setup complete. REPL=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/repl/.lake/build/bin/repl PROJECT=/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/probeproj
 READY
-{"counts": {"elab_error": 4, "ok": 5, "sorry": 2}, "early_abort": false, "global_wall_secs": null, "notes": {"kernel_reject": "reserved/not emitted; mapped to elab_error", "oom": "emitted only on explicit OOM signal; upstream Kimina may surface as infra_error without patch", "peak_rss_mb": "best-effort Linux /proc VmRSS sampling; null when unavailable", "recovered": "true when a suspect-crash candidate succeeded after retry", "sorry": "non-ok (includes admit)"}, "order": "fifo", "spent_wall_s": 0.85, "status_enum_emitted": ["ok", "sorry", "elab_error", "timeout", "oom", "infra_error", "budget_exceeded", "aborted"], "status_enum_reserved": ["kernel_reject"], "total": 11}
+{"counts": {"elab_error": 4, "ok": 5, "sorry": 2}, "early_abort": false, "global_wall_secs": null, "notes": {"kernel_reject": "reserved/not emitted; mapped to elab_error", "oom": "emitted only on explicit OOM signal; upstream Kimina may surface as infra_error without patch", "peak_rss_mb": "best-effort Linux /proc VmRSS sampling; null when unavailable", "recovered": "true when a suspect-crash candidate succeeded after retry", "sorry": "non-ok (includes admit)"}, "order": "fifo", "spent_wall_s": 1.06, "status_enum_emitted": ["ok", "sorry", "elab_error", "timeout", "oom", "infra_error", "budget_exceeded", "aborted"], "status_enum_reserved": ["kernel_reject"], "total": 11}
 VERIFY_OK rows= 11 statuses= ['ok', 'ok', 'sorry', 'sorry', 'elab_error', 'elab_error', 'elab_error', 'ok', 'ok', 'elab_error', 'ok']

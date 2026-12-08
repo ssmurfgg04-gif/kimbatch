@@ -1234,3 +1234,1239 @@ ERROR    Snippet execution failedTraceback (most recent call check.py:157
          ReplError: REPL process produced no output (exit=None)                 
 theorem t4 : 2+2=4 := by rfl                                                    
 theorem t5 : True := by trivial                                                 
+theorem t1 : True := by trivial                                                 
+theorem t2 : 1+1=2 := by rfl                                                    
+def big : Array Nat := Id.run do                                                
+  let mut a : Array Nat := #[]                                                  
+  for i in [0:300000000] do                                                     
+    a := a.push i                                                               
+  return a                                                                      
+#eval big.size                                                                  
+ERROR    REPL died before JSON response: %s                          repl.py:309
+ERROR    REPL error: %sTraceback (most recent call last):  repl.py:237
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 299,             
+         in send                                                         
+             resp: CommandResponse |                
+         Error =                                                
+         json.loads(raw)                
+                   |                         |    |     ->                  
+         b''                                                       
+                   |                         |    ->                        
+         <function loads at 0x7f282ce71a80>                        
+                   |                         ->                             
+         <module 'json' from                                          
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/__init__.py'>                                                     
+                   -> <class                                      
+         'kimina_client.models.CommandResponse'>                             
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/__init__.py", line 346, in loads                                     
+             return _default_decoder.decode(s)                                  
+                    |                |      -> ''                               
+                    |                -> <function JSONDecoder.decode            
+         at 0x7f282ce71440>                                                     
+                    -> <json.decoder.JSONDecoder object at                      
+         0x7f282dd96f60>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/decoder.py", line 338, in decode                                     
+             obj, end = self.raw_decode(s, idx=_w(s, 0).end())                  
+                        |    |          |      |  -> ''                         
+                        |    |          |      -> <built-in method              
+         match of re.Pattern object at 0x7f282cfef100>                          
+                        |    |          -> ''                                   
+                        |    -> <function JSONDecoder.raw_decode at             
+         0x7f282ce714e0>                                                        
+                        -> <json.decoder.JSONDecoder object at                  
+         0x7f282dd96f60>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/decoder.py", line 356, in raw_decode                                 
+             raise JSONDecodeError("Expecting value", s, err.value)             
+         from None                                                              
+                   |                                  -> ''                     
+                   -> <class 'json.decoder.JSONDecodeError'>                    
+                                                                                
+         json.decoder.JSONDecodeError: Expecting value:            
+         line 1 column 1 (char 0)                                            
+                                                                                
+                                                                                
+         During handling of the above exception, another                     
+         exception occurred:                                                 
+                                                                                
+                                                                                
+                                                                                
+         Traceback (most recent call last):                           
+                                                                                
+           File "<frozen runpy>", line 198, in _run_module_as_main              
+           File "<frozen runpy>", line 88, in _run_code                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/__main__.py", line                     
+         34, in <module>                                          
+             uvicorn.run(                           
+             |       -> <function run at                          
+         0x7f282cc75440>                                                     
+             -> <module 'uvicorn' from                            
+         '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/...                      
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/main.py", line              
+         580, in run                                                            
+             server.run()                                                       
+             |      -> <function Server.run at 0x7f282ccb2d40>                  
+             -> <uvicorn.server.Server object at 0x7f282942bcb0>                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/server.py", line            
+         67, in run                                                             
+             return asyncio.run(self.serve(sockets=sockets))                    
+                    |       |   |    |             -> None                      
+                    |       |   |    -> <function Server.serve at               
+         0x7f282ccb2de0>                                                        
+                    |       |   -> <uvicorn.server.Server object at             
+         0x7f282942bcb0>                                                        
+                    |       -> <function run at 0x7f282cfa9bc0>                 
+                    -> <module 'asyncio' from                                   
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/__init__.py'>                                                     
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/runners.py", line 195, in run                                     
+             return runner.run(main)                                            
+                    |      |   -> <coroutine object Server.serve at             
+         0x7f2828e25e00>                                                        
+                    |      -> <function Runner.run at                           
+         0x7f282ce09300>                                                        
+                    -> <asyncio.runners.Runner object at                        
+         0x7f282929f950>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/runners.py", line 118, in run                                     
+             return self._loop.run_until_complete(task)                         
+                    |    |     |                  -> <Task pending              
+         name='Task-1' coro=<Server.serve() running at                          
+         /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/            
+         venv/l...                                                              
+                    |    |     -> <function                                     
+         BaseEventLoop.run_until_complete at 0x7f282cffae80>                    
+                    |    -> <_UnixSelectorEventLoop running=True                
+         closed=False debug=False>                                              
+                    -> <asyncio.runners.Runner object at                        
+         0x7f282929f950>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 678, in run_until_complete                  
+             self.run_forever()                                                 
+             |    -> <function BaseEventLoop.run_forever at                     
+         0x7f282cffade0>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 645, in run_forever                         
+             self._run_once()                                                   
+             |    -> <function BaseEventLoop._run_once at                       
+         0x7f282ce08c20>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 1999, in _run_once                          
+             handle._run()                                                      
+             |      -> <function Handle._run at 0x7f282cf91120>                 
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/events.py", line 88, in _run                                      
+             self._context.run(self._callback, *self._args)                     
+             |    |            |    |           |    -> <member                 
+         '_args' of 'Handle' objects>                                           
+             |    |            |    |           -> <Handle                      
+         Task.task_wakeup(<Future finished result=None>)>                       
+             |    |            |    -> <member '_callback' of                   
+         'Handle' objects>                                                      
+             |    |            -> <Handle Task.task_wakeup(<Future              
+         finished result=None>)>                                                
+             |    -> <member '_context' of 'Handle' objects>                    
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/routers/check.py", line                
+         121, in run_one                                          
+             resp = await                             
+         repl.send_timeout(                         
+                          |    -> <function                       
+         Repl.send_timeout at 0x7f2828e00f40>                                
+                          -> <server.repl.Repl object             
+         at 0x7f2827ce5460>                                                  
+                                                                                
+         > File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 222,             
+         in send_timeout                                                 
+             cmd_response, elapsed_time,                
+         diagnostics = await                          
+         asyncio.wait_for(                          
+             |             |                                 |              
+         -> <function wait_for at 0x7f282cfe74c0>                  
+             |             |                                 ->             
+         <module 'asyncio' from                                       
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/__init__.py'>                                                  
+             |             -> 0.0                              
+             -> None                                           
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/tasks.py", line 520, in wait_for                                  
+             return await fut                                                   
+                          -> <coroutine object Repl.send at                     
+         0x7f2828f96b90>                                                        
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 310,             
+         in send                                                         
+             raise                                                    
+         ReplError(detail)                              
+                   |         -> 'REPL process produced            
+         no output (exit=None)'                                              
+                   -> <class                                      
+         'server.errors.ReplError'>                                          
+                                                                                
+         server.errors.ReplError: REPL process produced            
+         no output (exit=None)                                               
+                                                                                
+         ╭─────────── Traceback (most recent call last) ───────────╮            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:299 in send                   │            
+         │                                                         │            
+         │   296 │   │                                             │            
+         │   297 │   │   logger.debug("Raw response from REPL: %r" │            
+         │   298 │   │   try:                                      │            
+         │ ❱ 299 │   │   │   resp: CommandResponse | Error = json. │            
+         │   300 │   │   except json.JSONDecodeError:              │            
+         │   301 │   │   │   # Process may have died (OOM/RLIMIT_A │            
+         │   302 │   │   │   rc = self.proc.returncode if self.pro │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/__init__.py:346 in loads                           │            
+         │                                                         │            
+         │   343 │   if (cls is None and object_hook is None and   │            
+         │   344 │   │   │   parse_int is None and parse_float is  │            
+         │   345 │   │   │   parse_constant is None and object_pai │            
+         │ ❱ 346 │   │   return _default_decoder.decode(s)         │            
+         │   347 │   if cls is None:                               │            
+         │   348 │   │   cls = JSONDecoder                         │            
+         │   349 │   if object_hook is not None:                   │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/decoder.py:338 in decode                           │            
+         │                                                         │            
+         │   335 │   │   containing a JSON document).              │            
+         │   336 │   │                                             │            
+         │   337 │   │   """                                       │            
+         │ ❱ 338 │   │   obj, end = self.raw_decode(s, idx=_w(s, 0 │            
+         │   339 │   │   end = _w(s, end).end()                    │            
+         │   340 │   │   if end != len(s):                         │            
+         │   341 │   │   │   raise JSONDecodeError("Extra data", s │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/decoder.py:356 in raw_decode                       │            
+         │                                                         │            
+         │   353 │   │   try:                                      │            
+         │   354 │   │   │   obj, end = self.scan_once(s, idx)     │            
+         │   355 │   │   except StopIteration as err:              │            
+         │ ❱ 356 │   │   │   raise JSONDecodeError("Expecting valu │            
+         │   357 │   │   return obj, end                           │            
+         │   358                                                   │            
+         ╰─────────────────────────────────────────────────────────╯            
+         JSONDecodeError: Expecting value: line 1 column 1 (char 0)             
+                                                                                
+         During handling of the above exception, another exception              
+         occurred:                                                              
+                                                                                
+         ╭─────────── Traceback (most recent call last) ───────────╮            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:222 in send_timeout           │            
+         │                                                         │            
+         │   219 │   │   diagnostics = Diagnostics(repl_uuid=str(s │            
+         │   220 │   │                                             │            
+         │   221 │   │   try:                                      │            
+         │ ❱ 222 │   │   │   cmd_response, elapsed_time, diagnosti │            
+         │   223 │   │   │   │   self.send(snippet, is_header=is_h │            
+         │   224 │   │   │   │   timeout=timeout,                  │            
+         │   225 │   │   │   )                                     │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ asyncio/tasks.py:520 in wait_for                        │            
+         │                                                         │            
+         │    517 │   │   │   raise TimeoutError from exc          │            
+         │    518 │                                                │            
+         │    519 │   async with timeouts.timeout(timeout):        │            
+         │ ❱  520 │   │   return await fut                         │            
+         │    521                                                  │            
+         │    522 async def _wait(fs, timeout, return_when, loop): │            
+         │    523 │   """Internal helper for wait().               │            
+         │                                                         │            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:310 in send                   │            
+         │                                                         │            
+         │   307 │   │   │   │   elif rc is not None and rc != 0:  │            
+         │   308 │   │   │   │   │   detail += "; possible OOM/RLI │            
+         │   309 │   │   │   │   logger.error("REPL died before JS │            
+         │ ❱ 310 │   │   │   │   raise ReplError(detail)           │            
+         │   311 │   │   │   logger.error("JSON decode error: %r", │            
+         │   312 │   │   │   raise ReplError("JSON decode error")  │            
+         │   313                                                   │            
+         ╰─────────────────────────────────────────────────────────╯            
+         ReplError: REPL process produced no output (exit=None)                 
+ERROR    Snippet execution failedTraceback (most recent call check.py:157
+         last):                                                              
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         299, in send                                             
+             resp: CommandResponse |                
+         Error =                                                
+         json.loads(raw)                
+                   |                         |    |     ->                  
+         b''                                                       
+                   |                         |    ->                        
+         <function loads at 0x7f282ce71a80>                        
+                   |                         ->                             
+         <module 'json' from                                          
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/__init__.py'>                                                    
+                   -> <class                                      
+         'kimina_client.models.CommandResponse'>                             
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/__init__.py", line 346, in loads                                    
+             return _default_decoder.decode(s)                                  
+                    |                |      -> ''                               
+                    |                -> <function                               
+         JSONDecoder.decode at 0x7f282ce71440>                                  
+                    -> <json.decoder.JSONDecoder object at                      
+         0x7f282dd96f60>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/decoder.py", line 338, in decode                                    
+             obj, end = self.raw_decode(s, idx=_w(s, 0).end())                  
+                        |    |          |      |  -> ''                         
+                        |    |          |      -> <built-in method              
+         match of re.Pattern object at 0x7f282cfef100>                          
+                        |    |          -> ''                                   
+                        |    -> <function JSONDecoder.raw_decode at             
+         0x7f282ce714e0>                                                        
+                        -> <json.decoder.JSONDecoder object at                  
+         0x7f282dd96f60>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/decoder.py", line 356, in raw_decode                                
+             raise JSONDecodeError("Expecting value", s, err.value)             
+         from None                                                              
+                   |                                  -> ''                     
+                   -> <class 'json.decoder.JSONDecodeError'>                    
+                                                                                
+         json.decoder.JSONDecodeError: Expecting                   
+         value: line 1 column 1 (char 0)                                     
+                                                                                
+                                                                                
+         During handling of the above exception, another                     
+         exception occurred:                                                 
+                                                                                
+                                                                                
+                                                                                
+         Traceback (most recent call last):                           
+                                                                                
+           File "<frozen runpy>", line 198, in _run_module_as_main              
+           File "<frozen runpy>", line 88, in _run_code                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/__main__.py", line                    
+         34, in <module>                                          
+             uvicorn.run(                           
+             |       -> <function run at                          
+         0x7f282cc75440>                                                     
+             -> <module 'uvicorn' from                            
+         '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/...                     
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/main.py", line             
+         580, in run                                                            
+             server.run()                                                       
+             |      -> <function Server.run at 0x7f282ccb2d40>                  
+             -> <uvicorn.server.Server object at 0x7f282942bcb0>                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/server.py",                
+         line 67, in run                                                        
+             return asyncio.run(self.serve(sockets=sockets))                    
+                    |       |   |    |             -> None                      
+                    |       |   |    -> <function Server.serve at               
+         0x7f282ccb2de0>                                                        
+                    |       |   -> <uvicorn.server.Server object at             
+         0x7f282942bcb0>                                                        
+                    |       -> <function run at 0x7f282cfa9bc0>                 
+                    -> <module 'asyncio' from                                   
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/__init__.py'>                                                    
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/runners.py", line 195, in run                                    
+             return runner.run(main)                                            
+                    |      |   -> <coroutine object Server.serve at             
+         0x7f2828e25e00>                                                        
+                    |      -> <function Runner.run at                           
+         0x7f282ce09300>                                                        
+                    -> <asyncio.runners.Runner object at                        
+         0x7f282929f950>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/runners.py", line 118, in run                                    
+             return self._loop.run_until_complete(task)                         
+                    |    |     |                  -> <Task pending              
+         name='Task-1' coro=<Server.serve() running at                          
+         /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env             
+         /venv/l...                                                             
+                    |    |     -> <function                                     
+         BaseEventLoop.run_until_complete at 0x7f282cffae80>                    
+                    |    -> <_UnixSelectorEventLoop running=True                
+         closed=False debug=False>                                              
+                    -> <asyncio.runners.Runner object at                        
+         0x7f282929f950>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 678, in run_until_complete                 
+             self.run_forever()                                                 
+             |    -> <function BaseEventLoop.run_forever at                     
+         0x7f282cffade0>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 645, in run_forever                        
+             self._run_once()                                                   
+             |    -> <function BaseEventLoop._run_once at                       
+         0x7f282ce08c20>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 1999, in _run_once                         
+             handle._run()                                                      
+             |      -> <function Handle._run at 0x7f282cf91120>                 
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/events.py", line 88, in _run                                     
+             self._context.run(self._callback, *self._args)                     
+             |    |            |    |           |    -> <member                 
+         '_args' of 'Handle' objects>                                           
+             |    |            |    |           -> <Handle                      
+         Task.task_wakeup(<Future finished result=None>)>                       
+             |    |            |    -> <member '_callback' of                   
+         'Handle' objects>                                                      
+             |    |            -> <Handle Task.task_wakeup(<Future              
+         finished result=None>)>                                                
+             |    -> <member '_context' of 'Handle' objects>                    
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+                                                                                
+         > File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/routers/check.py", line               
+         121, in run_one                                          
+             resp = await                             
+         repl.send_timeout(                         
+                          |    -> <function                       
+         Repl.send_timeout at 0x7f2828e00f40>                                
+                          -> <server.repl.Repl object             
+         at 0x7f2827ce5460>                                                  
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         238, in send_timeout                                     
+             raise e                                            
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         222, in send_timeout                                     
+             cmd_response, elapsed_time,                
+         diagnostics = await                          
+         asyncio.wait_for(                          
+             |             |                                 |              
+         -> <function wait_for at 0x7f282cfe74c0>                  
+             |             |                                 ->             
+         <module 'asyncio' from                                       
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/__init__.py'>                                                 
+             |             -> 0.0                              
+             -> None                                           
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/tasks.py", line 520, in wait_for                                 
+             return await fut                                                   
+                          -> <coroutine object Repl.send at                     
+         0x7f2828f96b90>                                                        
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         310, in send                                             
+             raise                                                    
+         ReplError(detail)                              
+                   |         -> 'REPL process                     
+         produced no output (exit=None)'                                     
+                   -> <class                                      
+         'server.errors.ReplError'>                                          
+                                                                                
+         server.errors.ReplError: REPL process                     
+         produced no output (exit=None)                                      
+                                                                                
+         ╭────────── Traceback (most recent call last) ───────────╮             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:299 in send                 │             
+         │                                                        │             
+         │   296 │   │                                            │             
+         │   297 │   │   logger.debug("Raw response from REPL: %r │             
+         │   298 │   │   try:                                     │             
+         │ ❱ 299 │   │   │   resp: CommandResponse | Error = json │             
+         │   300 │   │   except json.JSONDecodeError:             │             
+         │   301 │   │   │   # Process may have died (OOM/RLIMIT_ │             
+         │   302 │   │   │   rc = self.proc.returncode if self.pr │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/__init__.py:346 in loads                         │             
+         │                                                        │             
+         │   343 │   if (cls is None and object_hook is None and  │             
+         │   344 │   │   │   parse_int is None and parse_float is │             
+         │   345 │   │   │   parse_constant is None and object_pa │             
+         │ ❱ 346 │   │   return _default_decoder.decode(s)        │             
+         │   347 │   if cls is None:                              │             
+         │   348 │   │   cls = JSONDecoder                        │             
+         │   349 │   if object_hook is not None:                  │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/decoder.py:338 in decode                         │             
+         │                                                        │             
+         │   335 │   │   containing a JSON document).             │             
+         │   336 │   │                                            │             
+         │   337 │   │   """                                      │             
+         │ ❱ 338 │   │   obj, end = self.raw_decode(s, idx=_w(s,  │             
+         │   339 │   │   end = _w(s, end).end()                   │             
+         │   340 │   │   if end != len(s):                        │             
+         │   341 │   │   │   raise JSONDecodeError("Extra data",  │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/decoder.py:356 in raw_decode                     │             
+         │                                                        │             
+         │   353 │   │   try:                                     │             
+         │   354 │   │   │   obj, end = self.scan_once(s, idx)    │             
+         │   355 │   │   except StopIteration as err:             │             
+         │ ❱ 356 │   │   │   raise JSONDecodeError("Expecting val │             
+         │   357 │   │   return obj, end                          │             
+         │   358                                                  │             
+         ╰────────────────────────────────────────────────────────╯             
+         JSONDecodeError: Expecting value: line 1 column 1 (char 0)             
+                                                                                
+         During handling of the above exception, another exception              
+         occurred:                                                              
+                                                                                
+         ╭────────── Traceback (most recent call last) ───────────╮             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/routers/check.py:121 in run_one     │             
+         │                                                        │             
+         │   118 │   │   │   │   raise HTTPException(500, str(e)) │             
+         │   119 │   │   │                                        │             
+         │   120 │   │   │   try:                                 │             
+         │ ❱ 121 │   │   │   │   resp = await repl.send_timeout(  │             
+         │   122 │   │   │   │   │   Snippet(id=snippet.id, code= │             
+         │   123 │   │   │   │   )                                │             
+         │   124 │   │   │   │   _apply_header_offset(resp, heade │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:238 in send_timeout         │             
+         │                                                        │             
+         │   235 │   │   │   raise e                              │             
+         │   236 │   │   except ReplError as e:                   │             
+         │   237 │   │   │   logger.exception("REPL error: %s", e │             
+         │ ❱ 238 │   │   │   raise e                              │             
+         │   239 │   │                                            │             
+         │   240 │   │   return ReplResponse(                     │             
+         │   241 │   │   │   id=snippet.id,                       │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:222 in send_timeout         │             
+         │                                                        │             
+         │   219 │   │   diagnostics = Diagnostics(repl_uuid=str( │             
+         │   220 │   │                                            │             
+         │   221 │   │   try:                                     │             
+         │ ❱ 222 │   │   │   cmd_response, elapsed_time, diagnost │             
+         │   223 │   │   │   │   self.send(snippet, is_header=is_ │             
+         │   224 │   │   │   │   timeout=timeout,                 │             
+         │   225 │   │   │   )                                    │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /asyncio/tasks.py:520 in wait_for                      │             
+         │                                                        │             
+         │    517 │   │   │   raise TimeoutError from exc         │             
+         │    518 │                                               │             
+         │    519 │   async with timeouts.timeout(timeout):       │             
+         │ ❱  520 │   │   return await fut                        │             
+         │    521                                                 │             
+         │    522 async def _wait(fs, timeout, return_when, loop) │             
+         │    523 │   """Internal helper for wait().              │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:310 in send                 │             
+         │                                                        │             
+         │   307 │   │   │   │   elif rc is not None and rc != 0: │             
+         │   308 │   │   │   │   │   detail += "; possible OOM/RL │             
+         │   309 │   │   │   │   logger.error("REPL died before J │             
+         │ ❱ 310 │   │   │   │   raise ReplError(detail)          │             
+         │   311 │   │   │   logger.error("JSON decode error: %r" │             
+         │   312 │   │   │   raise ReplError("JSON decode error") │             
+         │   313                                                  │             
+         ╰────────────────────────────────────────────────────────╯             
+         ReplError: REPL process produced no output (exit=None)                 
+def big : Array Nat := Id.run do                                                
+  let mut a : Array Nat := #[]                                                  
+  for i in [0:300000000] do                                                     
+    a := a.push i                                                               
+  return a                                                                      
+#eval big.size                                                                  
+ERROR    REPL died before JSON response: %s                          repl.py:309
+ERROR    REPL error: %sTraceback (most recent call last):  repl.py:237
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 299,             
+         in send                                                         
+             resp: CommandResponse |                
+         Error =                                                
+         json.loads(raw)                
+                   |                         |    |     ->                  
+         b''                                                       
+                   |                         |    ->                        
+         <function loads at 0x7f2803179a80>                        
+                   |                         ->                             
+         <module 'json' from                                          
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/__init__.py'>                                                     
+                   -> <class                                      
+         'kimina_client.models.CommandResponse'>                             
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/__init__.py", line 346, in loads                                     
+             return _default_decoder.decode(s)                                  
+                    |                |      -> ''                               
+                    |                -> <function JSONDecoder.decode            
+         at 0x7f2803179440>                                                     
+                    -> <json.decoder.JSONDecoder object at                      
+         0x7f2803a38f50>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/decoder.py", line 338, in decode                                     
+             obj, end = self.raw_decode(s, idx=_w(s, 0).end())                  
+                        |    |          |      |  -> ''                         
+                        |    |          |      -> <built-in method              
+         match of re.Pattern object at 0x7f280389f100>                          
+                        |    |          -> ''                                   
+                        |    -> <function JSONDecoder.raw_decode at             
+         0x7f28031794e0>                                                        
+                        -> <json.decoder.JSONDecoder object at                  
+         0x7f2803a38f50>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/jso            
+         n/decoder.py", line 356, in raw_decode                                 
+             raise JSONDecodeError("Expecting value", s, err.value)             
+         from None                                                              
+                   |                                  -> ''                     
+                   -> <class 'json.decoder.JSONDecodeError'>                    
+                                                                                
+         json.decoder.JSONDecodeError: Expecting value:            
+         line 1 column 1 (char 0)                                            
+                                                                                
+                                                                                
+         During handling of the above exception, another                     
+         exception occurred:                                                 
+                                                                                
+                                                                                
+                                                                                
+         Traceback (most recent call last):                           
+                                                                                
+           File "<frozen runpy>", line 198, in _run_module_as_main              
+           File "<frozen runpy>", line 88, in _run_code                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/__main__.py", line                     
+         34, in <module>                                          
+             uvicorn.run(                           
+             |       -> <function run at                          
+         0x7f2802f79440>                                                     
+             -> <module 'uvicorn' from                            
+         '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/...                      
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/main.py", line              
+         580, in run                                                            
+             server.run()                                                       
+             |      -> <function Server.run at 0x7f2802fb6d40>                  
+             -> <uvicorn.server.Server object at 0x7f27ff57d7f0>                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env            
+         /venv/lib/python3.12/site-packages/uvicorn/server.py", line            
+         67, in run                                                             
+             return asyncio.run(self.serve(sockets=sockets))                    
+                    |       |   |    |             -> None                      
+                    |       |   |    -> <function Server.serve at               
+         0x7f2802fb6de0>                                                        
+                    |       |   -> <uvicorn.server.Server object at             
+         0x7f27ff57d7f0>                                                        
+                    |       -> <function run at 0x7f280385dbc0>                 
+                    -> <module 'asyncio' from                                   
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/__init__.py'>                                                     
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/runners.py", line 195, in run                                     
+             return runner.run(main)                                            
+                    |      |   -> <coroutine object Server.serve at             
+         0x7f27ff1151c0>                                                        
+                    |      -> <function Runner.run at                           
+         0x7f280310d300>                                                        
+                    -> <asyncio.runners.Runner object at                        
+         0x7f2802e741d0>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/runners.py", line 118, in run                                     
+             return self._loop.run_until_complete(task)                         
+                    |    |     |                  -> <Task pending              
+         name='Task-1' coro=<Server.serve() running at                          
+         /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env/            
+         venv/l...                                                              
+                    |    |     -> <function                                     
+         BaseEventLoop.run_until_complete at 0x7f28038aae80>                    
+                    |    -> <_UnixSelectorEventLoop running=True                
+         closed=False debug=False>                                              
+                    -> <asyncio.runners.Runner object at                        
+         0x7f2802e741d0>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 678, in run_until_complete                  
+             self.run_forever()                                                 
+             |    -> <function BaseEventLoop.run_forever at                     
+         0x7f28038aade0>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 645, in run_forever                         
+             self._run_once()                                                   
+             |    -> <function BaseEventLoop._run_once at                       
+         0x7f280310cc20>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/base_events.py", line 1999, in _run_once                          
+             handle._run()                                                      
+             |      -> <function Handle._run at 0x7f2803841120>                 
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/events.py", line 88, in _run                                      
+             self._context.run(self._callback, *self._args)                     
+             |    |            |    |           |    -> <member                 
+         '_args' of 'Handle' objects>                                           
+             |    |            |    |           -> <Handle                      
+         Task.task_wakeup(<Future finished result=None>)>                       
+             |    |            |    -> <member '_callback' of                   
+         'Handle' objects>                                                      
+             |    |            -> <Handle Task.task_wakeup(<Future              
+         finished result=None>)>                                                
+             |    -> <member '_context' of 'Handle' objects>                    
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/routers/check.py", line                
+         121, in run_one                                          
+             resp = await                             
+         repl.send_timeout(                         
+                          |    -> <function                       
+         Repl.send_timeout at 0x7f27ff0ec680>                                
+                          -> <server.repl.Repl object             
+         at 0x7f27fdfd4ec0>                                                  
+                                                                                
+         > File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 222,             
+         in send_timeout                                                 
+             cmd_response, elapsed_time,                
+         diagnostics = await                          
+         asyncio.wait_for(                          
+             |             |                                 |              
+         -> <function wait_for at 0x7f28038974c0>                  
+             |             |                                 ->             
+         <module 'asyncio' from                                       
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/__init__.py'>                                                  
+             |             -> 0.0                              
+             -> None                                           
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asy            
+         ncio/tasks.py", line 520, in wait_for                                  
+             return await fut                                                   
+                          -> <coroutine object Repl.send at                     
+         0x7f27ff26dd20>                                                        
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck            
+         -env/kimina/server/repl.py", line 310,             
+         in send                                                         
+             raise                                                    
+         ReplError(detail)                              
+                   |         -> 'REPL process produced            
+         no output (exit=None)'                                              
+                   -> <class                                      
+         'server.errors.ReplError'>                                          
+                                                                                
+         server.errors.ReplError: REPL process produced            
+         no output (exit=None)                                               
+                                                                                
+         ╭─────────── Traceback (most recent call last) ───────────╮            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:299 in send                   │            
+         │                                                         │            
+         │   296 │   │                                             │            
+         │   297 │   │   logger.debug("Raw response from REPL: %r" │            
+         │   298 │   │   try:                                      │            
+         │ ❱ 299 │   │   │   resp: CommandResponse | Error = json. │            
+         │   300 │   │   except json.JSONDecodeError:              │            
+         │   301 │   │   │   # Process may have died (OOM/RLIMIT_A │            
+         │   302 │   │   │   rc = self.proc.returncode if self.pro │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/__init__.py:346 in loads                           │            
+         │                                                         │            
+         │   343 │   if (cls is None and object_hook is None and   │            
+         │   344 │   │   │   parse_int is None and parse_float is  │            
+         │   345 │   │   │   parse_constant is None and object_pai │            
+         │ ❱ 346 │   │   return _default_decoder.decode(s)         │            
+         │   347 │   if cls is None:                               │            
+         │   348 │   │   cls = JSONDecoder                         │            
+         │   349 │   if object_hook is not None:                   │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/decoder.py:338 in decode                           │            
+         │                                                         │            
+         │   335 │   │   containing a JSON document).              │            
+         │   336 │   │                                             │            
+         │   337 │   │   """                                       │            
+         │ ❱ 338 │   │   obj, end = self.raw_decode(s, idx=_w(s, 0 │            
+         │   339 │   │   end = _w(s, end).end()                    │            
+         │   340 │   │   if end != len(s):                         │            
+         │   341 │   │   │   raise JSONDecodeError("Extra data", s │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ json/decoder.py:356 in raw_decode                       │            
+         │                                                         │            
+         │   353 │   │   try:                                      │            
+         │   354 │   │   │   obj, end = self.scan_once(s, idx)     │            
+         │   355 │   │   except StopIteration as err:              │            
+         │ ❱ 356 │   │   │   raise JSONDecodeError("Expecting valu │            
+         │   357 │   │   return obj, end                           │            
+         │   358                                                   │            
+         ╰─────────────────────────────────────────────────────────╯            
+         JSONDecodeError: Expecting value: line 1 column 1 (char 0)             
+                                                                                
+         During handling of the above exception, another exception              
+         occurred:                                                              
+                                                                                
+         ╭─────────── Traceback (most recent call last) ───────────╮            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:222 in send_timeout           │            
+         │                                                         │            
+         │   219 │   │   diagnostics = Diagnostics(repl_uuid=str(s │            
+         │   220 │   │                                             │            
+         │   221 │   │   try:                                      │            
+         │ ❱ 222 │   │   │   cmd_response, elapsed_time, diagnosti │            
+         │   223 │   │   │   │   self.send(snippet, is_header=is_h │            
+         │   224 │   │   │   │   timeout=timeout,                  │            
+         │   225 │   │   │   )                                     │            
+         │                                                         │            
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ │            
+         │ asyncio/tasks.py:520 in wait_for                        │            
+         │                                                         │            
+         │    517 │   │   │   raise TimeoutError from exc          │            
+         │    518 │                                                │            
+         │    519 │   async with timeouts.timeout(timeout):        │            
+         │ ❱  520 │   │   return await fut                         │            
+         │    521                                                  │            
+         │    522 async def _wait(fs, timeout, return_when, loop): │            
+         │    523 │   """Internal helper for wait().               │            
+         │                                                         │            
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck- │            
+         │ env/kimina/server/repl.py:310 in send                   │            
+         │                                                         │            
+         │   307 │   │   │   │   elif rc is not None and rc != 0:  │            
+         │   308 │   │   │   │   │   detail += "; possible OOM/RLI │            
+         │   309 │   │   │   │   logger.error("REPL died before JS │            
+         │ ❱ 310 │   │   │   │   raise ReplError(detail)           │            
+         │   311 │   │   │   logger.error("JSON decode error: %r", │            
+         │   312 │   │   │   raise ReplError("JSON decode error")  │            
+         │   313                                                   │            
+         ╰─────────────────────────────────────────────────────────╯            
+         ReplError: REPL process produced no output (exit=None)                 
+ERROR    Snippet execution failedTraceback (most recent call check.py:157
+         last):                                                              
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         299, in send                                             
+             resp: CommandResponse |                
+         Error =                                                
+         json.loads(raw)                
+                   |                         |    |     ->                  
+         b''                                                       
+                   |                         |    ->                        
+         <function loads at 0x7f2803179a80>                        
+                   |                         ->                             
+         <module 'json' from                                          
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/__init__.py'>                                                    
+                   -> <class                                      
+         'kimina_client.models.CommandResponse'>                             
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/__init__.py", line 346, in loads                                    
+             return _default_decoder.decode(s)                                  
+                    |                |      -> ''                               
+                    |                -> <function                               
+         JSONDecoder.decode at 0x7f2803179440>                                  
+                    -> <json.decoder.JSONDecoder object at                      
+         0x7f2803a38f50>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/decoder.py", line 338, in decode                                    
+             obj, end = self.raw_decode(s, idx=_w(s, 0).end())                  
+                        |    |          |      |  -> ''                         
+                        |    |          |      -> <built-in method              
+         match of re.Pattern object at 0x7f280389f100>                          
+                        |    |          -> ''                                   
+                        |    -> <function JSONDecoder.raw_decode at             
+         0x7f28031794e0>                                                        
+                        -> <json.decoder.JSONDecoder object at                  
+         0x7f2803a38f50>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/js             
+         on/decoder.py", line 356, in raw_decode                                
+             raise JSONDecodeError("Expecting value", s, err.value)             
+         from None                                                              
+                   |                                  -> ''                     
+                   -> <class 'json.decoder.JSONDecodeError'>                    
+                                                                                
+         json.decoder.JSONDecodeError: Expecting                   
+         value: line 1 column 1 (char 0)                                     
+                                                                                
+                                                                                
+         During handling of the above exception, another                     
+         exception occurred:                                                 
+                                                                                
+                                                                                
+                                                                                
+         Traceback (most recent call last):                           
+                                                                                
+           File "<frozen runpy>", line 198, in _run_module_as_main              
+           File "<frozen runpy>", line 88, in _run_code                         
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/__main__.py", line                    
+         34, in <module>                                          
+             uvicorn.run(                           
+             |       -> <function run at                          
+         0x7f2802f79440>                                                     
+             -> <module 'uvicorn' from                            
+         '/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/...                     
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/main.py", line             
+         580, in run                                                            
+             server.run()                                                       
+             |      -> <function Server.run at 0x7f2802fb6d40>                  
+             -> <uvicorn.server.Server object at 0x7f27ff57d7f0>                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-en             
+         v/venv/lib/python3.12/site-packages/uvicorn/server.py",                
+         line 67, in run                                                        
+             return asyncio.run(self.serve(sockets=sockets))                    
+                    |       |   |    |             -> None                      
+                    |       |   |    -> <function Server.serve at               
+         0x7f2802fb6de0>                                                        
+                    |       |   -> <uvicorn.server.Server object at             
+         0x7f27ff57d7f0>                                                        
+                    |       -> <function run at 0x7f280385dbc0>                 
+                    -> <module 'asyncio' from                                   
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/__init__.py'>                                                    
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/runners.py", line 195, in run                                    
+             return runner.run(main)                                            
+                    |      |   -> <coroutine object Server.serve at             
+         0x7f27ff1151c0>                                                        
+                    |      -> <function Runner.run at                           
+         0x7f280310d300>                                                        
+                    -> <asyncio.runners.Runner object at                        
+         0x7f2802e741d0>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/runners.py", line 118, in run                                    
+             return self._loop.run_until_complete(task)                         
+                    |    |     |                  -> <Task pending              
+         name='Task-1' coro=<Server.serve() running at                          
+         /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck-env             
+         /venv/l...                                                             
+                    |    |     -> <function                                     
+         BaseEventLoop.run_until_complete at 0x7f28038aae80>                    
+                    |    -> <_UnixSelectorEventLoop running=True                
+         closed=False debug=False>                                              
+                    -> <asyncio.runners.Runner object at                        
+         0x7f2802e741d0>                                                        
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 678, in run_until_complete                 
+             self.run_forever()                                                 
+             |    -> <function BaseEventLoop.run_forever at                     
+         0x7f28038aade0>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 645, in run_forever                        
+             self._run_once()                                                   
+             |    -> <function BaseEventLoop._run_once at                       
+         0x7f280310cc20>                                                        
+             -> <_UnixSelectorEventLoop running=True closed=False               
+         debug=False>                                                           
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/base_events.py", line 1999, in _run_once                         
+             handle._run()                                                      
+             |      -> <function Handle._run at 0x7f2803841120>                 
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/events.py", line 88, in _run                                     
+             self._context.run(self._callback, *self._args)                     
+             |    |            |    |           |    -> <member                 
+         '_args' of 'Handle' objects>                                           
+             |    |            |    |           -> <Handle                      
+         Task.task_wakeup(<Future finished result=None>)>                       
+             |    |            |    -> <member '_callback' of                   
+         'Handle' objects>                                                      
+             |    |            -> <Handle Task.task_wakeup(<Future              
+         finished result=None>)>                                                
+             |    -> <member '_context' of 'Handle' objects>                    
+             -> <Handle Task.task_wakeup(<Future finished                       
+         result=None>)>                                                         
+                                                                                
+         > File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/routers/check.py", line               
+         121, in run_one                                          
+             resp = await                             
+         repl.send_timeout(                         
+                          |    -> <function                       
+         Repl.send_timeout at 0x7f27ff0ec680>                                
+                          -> <server.repl.Repl object             
+         at 0x7f27fdfd4ec0>                                                  
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         238, in send_timeout                                     
+             raise e                                            
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         222, in send_timeout                                     
+             cmd_response, elapsed_time,                
+         diagnostics = await                          
+         asyncio.wait_for(                          
+             |             |                                 |              
+         -> <function wait_for at 0x7f28038974c0>                  
+             |             |                                 ->             
+         <module 'asyncio' from                                       
+         '/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/__init__.py'>                                                 
+             |             -> 0.0                              
+             -> None                                           
+                                                                                
+           File                                                                 
+         "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/as             
+         yncio/tasks.py", line 520, in wait_for                                 
+             return await fut                                                   
+                          -> <coroutine object Repl.send at                     
+         0x7f27ff26dd20>                                                        
+                                                                                
+           File                                                                 
+         "/home/runner/work/kimbatch/kimbatch/.kimina-batchchec             
+         k-env/kimina/server/repl.py", line                        
+         310, in send                                             
+             raise                                                    
+         ReplError(detail)                              
+                   |         -> 'REPL process                     
+         produced no output (exit=None)'                                     
+                   -> <class                                      
+         'server.errors.ReplError'>                                          
+                                                                                
+         server.errors.ReplError: REPL process                     
+         produced no output (exit=None)                                      
+                                                                                
+         ╭────────── Traceback (most recent call last) ───────────╮             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:299 in send                 │             
+         │                                                        │             
+         │   296 │   │                                            │             
+         │   297 │   │   logger.debug("Raw response from REPL: %r │             
+         │   298 │   │   try:                                     │             
+         │ ❱ 299 │   │   │   resp: CommandResponse | Error = json │             
+         │   300 │   │   except json.JSONDecodeError:             │             
+         │   301 │   │   │   # Process may have died (OOM/RLIMIT_ │             
+         │   302 │   │   │   rc = self.proc.returncode if self.pr │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/__init__.py:346 in loads                         │             
+         │                                                        │             
+         │   343 │   if (cls is None and object_hook is None and  │             
+         │   344 │   │   │   parse_int is None and parse_float is │             
+         │   345 │   │   │   parse_constant is None and object_pa │             
+         │ ❱ 346 │   │   return _default_decoder.decode(s)        │             
+         │   347 │   if cls is None:                              │             
+         │   348 │   │   cls = JSONDecoder                        │             
+         │   349 │   if object_hook is not None:                  │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/decoder.py:338 in decode                         │             
+         │                                                        │             
+         │   335 │   │   containing a JSON document).             │             
+         │   336 │   │                                            │             
+         │   337 │   │   """                                      │             
+         │ ❱ 338 │   │   obj, end = self.raw_decode(s, idx=_w(s,  │             
+         │   339 │   │   end = _w(s, end).end()                   │             
+         │   340 │   │   if end != len(s):                        │             
+         │   341 │   │   │   raise JSONDecodeError("Extra data",  │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /json/decoder.py:356 in raw_decode                     │             
+         │                                                        │             
+         │   353 │   │   try:                                     │             
+         │   354 │   │   │   obj, end = self.scan_once(s, idx)    │             
+         │   355 │   │   except StopIteration as err:             │             
+         │ ❱ 356 │   │   │   raise JSONDecodeError("Expecting val │             
+         │   357 │   │   return obj, end                          │             
+         │   358                                                  │             
+         ╰────────────────────────────────────────────────────────╯             
+         JSONDecodeError: Expecting value: line 1 column 1 (char 0)             
+                                                                                
+         During handling of the above exception, another exception              
+         occurred:                                                              
+                                                                                
+         ╭────────── Traceback (most recent call last) ───────────╮             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/routers/check.py:121 in run_one     │             
+         │                                                        │             
+         │   118 │   │   │   │   raise HTTPException(500, str(e)) │             
+         │   119 │   │   │                                        │             
+         │   120 │   │   │   try:                                 │             
+         │ ❱ 121 │   │   │   │   resp = await repl.send_timeout(  │             
+         │   122 │   │   │   │   │   Snippet(id=snippet.id, code= │             
+         │   123 │   │   │   │   )                                │             
+         │   124 │   │   │   │   _apply_header_offset(resp, heade │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:238 in send_timeout         │             
+         │                                                        │             
+         │   235 │   │   │   raise e                              │             
+         │   236 │   │   except ReplError as e:                   │             
+         │   237 │   │   │   logger.exception("REPL error: %s", e │             
+         │ ❱ 238 │   │   │   raise e                              │             
+         │   239 │   │                                            │             
+         │   240 │   │   return ReplResponse(                     │             
+         │   241 │   │   │   id=snippet.id,                       │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:222 in send_timeout         │             
+         │                                                        │             
+         │   219 │   │   diagnostics = Diagnostics(repl_uuid=str( │             
+         │   220 │   │                                            │             
+         │   221 │   │   try:                                     │             
+         │ ❱ 222 │   │   │   cmd_response, elapsed_time, diagnost │             
+         │   223 │   │   │   │   self.send(snippet, is_header=is_ │             
+         │   224 │   │   │   │   timeout=timeout,                 │             
+         │   225 │   │   │   )                                    │             
+         │                                                        │             
+         │ /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12 │             
+         │ /asyncio/tasks.py:520 in wait_for                      │             
+         │                                                        │             
+         │    517 │   │   │   raise TimeoutError from exc         │             
+         │    518 │                                               │             
+         │    519 │   async with timeouts.timeout(timeout):       │             
+         │ ❱  520 │   │   return await fut                        │             
+         │    521                                                 │             
+         │    522 async def _wait(fs, timeout, return_when, loop) │             
+         │    523 │   """Internal helper for wait().              │             
+         │                                                        │             
+         │ /home/runner/work/kimbatch/kimbatch/.kimina-batchcheck │             
+         │ -env/kimina/server/repl.py:310 in send                 │             
+         │                                                        │             
+         │   307 │   │   │   │   elif rc is not None and rc != 0: │             
+         │   308 │   │   │   │   │   detail += "; possible OOM/RL │             
+         │   309 │   │   │   │   logger.error("REPL died before J │             
+         │ ❱ 310 │   │   │   │   raise ReplError(detail)          │             
+         │   311 │   │   │   logger.error("JSON decode error: %r" │             
+         │   312 │   │   │   raise ReplError("JSON decode error") │             
+         │   313                                                  │             
+         ╰────────────────────────────────────────────────────────╯             
+         ReplError: REPL process produced no output (exit=None)                 
+theorem t4 : 2+2=4 := by rfl                                                    
+theorem t5 : True := by trivial                                                 

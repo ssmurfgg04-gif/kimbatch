@@ -16,7 +16,7 @@
 - OOM patch: `patches/kimina-oom-signal.patch` (applied by setup.sh). Upstream PR: https://github.com/project-numina/kimina-lean-server/pull/80 (`test/upstream_status.md`, PR currently open).
 
 ## Known limits (honest)
-- OOM classification is best-effort: status may be `oom` or `infra_error` depending on death signal; this Gate B run recorded `oom`/recovered on the wrapper's best-effort classification (see log). Non-ok + recovery is the key guarantee.
+- OOM/crash classification is best-effort: wrapper emits `oom` for explicit OOM signals and for REPL no-output deaths (exit present); other death modes may still surface as `infra_error`. Gate B evidence shows `oom`, `recovered=true`, `attempts=2`, c4/c5 ok. Non-ok + recovery is the key guarantee.
 - `kernel_reject` reserved/not emitted (mapped to `elab_error`).
 - `peak_rss_mb` default `rss_method=unavailable` (no misleading constant).
 - Concurrent UUID->PID attribution limited (API does not expose per-request REPL PID).
