@@ -9,7 +9,7 @@ if [[ "${1:-}" == "--check" ]]; then MODE="check"; fi
 if [[ "${1:-}" == "--verify" ]]; then MODE="verify"; fi
 
 ROOT="${ROOT:-$PWD/.kimina-batchcheck-env}"
-REPL_COMMIT="${REPL_COMMIT:-main}"      # PIN before production use
+REPL_COMMIT="${REPL_COMMIT:-master}"    # PIN before production use (repl default is master)
 KIMINA_COMMIT="${KIMINA_COMMIT:-main}"  # PIN before production use
 LEAN_TOOLCHAIN="${LEAN_TOOLCHAIN:-leanprover/lean4:v4.37.0-rc2}"
 
