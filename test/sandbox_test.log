@@ -1,15 +1,15 @@
 + echo '== isolation test =='
 == isolation test ==
 ++ date -Iseconds
-+ echo 'date: 2026-12-08T10:23:28+00:00'
-date: 2026-12-08T10:23:28+00:00
++ echo 'date: 2026-12-08T10:26:43+00:00'
+date: 2026-12-08T10:26:43+00:00
 ++ uname -a
-+ echo 'host: Linux ip-10-0-133-150 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux'
-host: Linux ip-10-0-133-150 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
++ echo 'host: Linux ip-10-0-143-81 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux'
+host: Linux ip-10-0-143-81 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 + echo '-- network block --'
 -- network block --
 + systemd-run --user --pipe -p PrivateNetwork=yes /usr/bin/curl -sS --max-time 5 https://example.com
-Running as unit: run-u0.service; invocation ID: a9bab2af3819422a82f26ac73b1d4a39
+Running as unit: run-u0.service; invocation ID: 67f8f0a5d06645189100e6798eb5c728
 <!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content="width=device-width,initial-scale=1"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>
 + echo CURL_EXIT:0
 CURL_EXIT:0
@@ -17,7 +17,7 @@ CURL_EXIT:0
 -- MemoryMax enforcement probe --
 + systemd-run --user --scope -p MemoryMax=200M /usr/bin/python3 -c 'x=bytearray(1024*1024*300); print(len(x))'
 + tail -5
-Running as unit: run-r2fa2bf86a2b642a78d3d8eecc4364c89.scope; invocation ID: 4eb7758b19f4445e852883578fe7015b
+Running as unit: run-r123a8d3fd60445b79fe7a08dac9ec580.scope; invocation ID: 6e7fe140132145ada33c39ac9ef36493
 314572800
 + echo MEM_EXIT:0
 MEM_EXIT:0
