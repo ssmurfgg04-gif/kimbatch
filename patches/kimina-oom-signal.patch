@@ -1,5 +1,5 @@
 diff --git a/server/repl.py b/server/repl.py
-index 7d0c4ca..0b88637 100644
+index 7d0c4ca..587fbeb 100644
 --- a/server/repl.py
 +++ b/server/repl.py
 @@ -151,7 +151,7 @@ class Repl:
@@ -11,23 +11,40 @@ index 7d0c4ca..0b88637 100644
              stdin=asyncio.subprocess.PIPE,
              stdout=asyncio.subprocess.PIPE,
              stderr=asyncio.subprocess.PIPE,
-@@ -298,6 +298,16 @@ class Repl:
+@@ -298,6 +298,21 @@ class Repl:
          try:
              resp: CommandResponse | Error = json.loads(raw)
          except json.JSONDecodeError:
 +            # Process may have died (OOM/RLIMIT_AS/SIGKILL) before producing JSON.
 +            rc = self.proc.returncode if self.proc else None
++            oom_like = rc in (-9, -6, 134, 137, 9, 6)
 +            if not raw or not raw.strip():
 +                detail = f"REPL process produced no output (exit={rc})"
-+                if rc == -9 or rc == 137:
-+                    detail += "; likely OOM killed (signal 9)"
++                if oom_like:
++                    detail += f"; likely OOM/RLIMIT_AS killed (exit={rc})"
 +                elif rc is not None and rc != 0:
 +                    detail += "; possible OOM/RLIMIT_AS or crash"
 +                logger.error("REPL died before JSON response: %s", detail)
 +                raise ReplError(detail)
++            if oom_like:
++                detail = f"REPL killed by RLIMIT_AS/OOM (exit={rc}); partial output discarded"
++                logger.error("REPL died with partial output: %s raw=%r", detail, raw[:200])
++                raise ReplError(detail)
              logger.error("JSON decode error: %r", raw)
              raise ReplError("JSON decode error")
  
+@@ -345,7 +360,10 @@ class Repl:
+             self.last_check_at = datetime.now()
+             assert self.proc.stdin is not None, "stdin pipe not initialized"
+             self.proc.stdin.close()
+-            os.killpg(os.getpgid(self.proc.pid), signal.SIGKILL)
++            try:
++                os.killpg(os.getpgid(self.proc.pid), signal.SIGKILL)
++            except (ProcessLookupError, PermissionError):
++                pass  # REPL already exited (e.g. OOM/RLIMIT death); nothing to kill
+             await self.proc.wait()
+             if self._cpu_task:
+                 self._cpu_task.cancel()
 diff --git a/server/routers/check.py b/server/routers/check.py
 index 4362e14..d1a0ca8 100644
 --- a/server/routers/check.py
