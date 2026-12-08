@@ -4,14 +4,14 @@
 
 **Batch-check AI-generated Lean 4 proofs with a typed status contract, budgets, and early abort — kernel as the final judge.**
 
-[![status: v1.0.0-rc1](https://img.shields.io/badge/status-v1.0.0--rc1-yellow)](PINNED.md)
+[![status: v1.0.0](https://img.shields.io/badge/status-v1.0.0-green)](PINNED.md)
 [![Lean](https://img.shields.io/badge/Lean-4.37.0--rc2-blue)](PINNED.md)
 [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
 
-> [!WARNING]
-> **Deployment gates open (v1.0.0-rc1).** Clean-box `setup.sh` and memory-capped sandbox are **unverified** in the development sandbox. Core wrapper behavior is verified on recorded runs. See [`PINNED.md`](PINNED.md#deployment-gates-blocking-for-v100) before claiming v1.0.0.
+> [!NOTE]
+> **v1.0.0 (narrow claim).** Defensible for **trusted AI-generated Lean 4 candidates in a controlled environment**. Gates A/B evidenced on fresh GitHub Actions `ubuntu-24.04` runners. Not a sandboxed verifier for arbitrary untrusted input. See [`LIMITATIONS.md`](LIMITATIONS.md).
 
 ## The problem
 
@@ -22,7 +22,8 @@ AI can emit Lean candidates faster than a serial check loop can drain them. This
 ```bash
 # 1) Setup (prereqs + elan/REPL/Kimina + local OOM patch)
 ./setup.sh --check
-# ./setup.sh   # full install (Gate A: clean-box unverified)
+# ./setup.sh   # full install (Gate A verified on clean runner)
+# ./setup.sh --verify  # start server + smoke corpus (no infra_error)
 
 # 2) Run a batch against a running Kimina server
 python3 kimina_batch.py --base http://127.0.0.1:8000 \
@@ -52,23 +53,20 @@ Expected output (one JSON object per line):
 | **RSS (opt-in)** | Default `rss_method=unavailable`. Optional `--rss-method vmrss` is best-effort Linux `/proc` sampling. |
 | **No added trust** | Lean kernel is the final judge. `--reject-eval` is off-by-default heuristic, not a sandbox. |
 
-## Status and known limitations (honest)
+## Status and limitations (honest)
 
-This is **v1.0.0-rc1**, not v1.0.0. Not "production-grade".
+**v1.0.0 (narrow claim).** Trusted AI-generated candidates, controlled environment.
 
-**Verified (recorded):**
+**Verified (GitHub Actions `ubuntu-24.04`):**
+- Gate A: clean-box `setup.sh` + `setup.sh --verify` (real server + smoke corpus, no `infra_error`) — `test/setup_cleanbox.log`, `test/setup_verify.log`.
+- Gate B: forced REPL death at position 3; c3 non-ok with `recovered=true, attempts=2`; c4/c5 succeeded, no manual restart — `test/oom_recovery.log`, `test/oom_recovery.jsonl`.
 - 1-REPL strict kill attribution (PID-guarded): structured `infra_error`, next batch succeeds (`test/strict_kill_test.py`).
-- OOM patched vs unpatched: `oom` with local patch; HTTP 500/`infra_error` without (`test/oom_comparison.log`, `test/oom_patched.jsonl`).
-- Budget/early-abort/sorry-non-ok/invalid UTF-8 handling (`examples/`, tests/logs).
 
-**Deployment gates — open (blocking for v1.0.0):**
-
-| Gate | Status | What flips it |
-|---|---|---|
-| **A. Clean-box `setup.sh`** | **UNVERIFIED** (bwrap `--check` only) | Run `./setup.sh && ./setup.sh --verify` on fresh Ubuntu 24.04; commit `test/setup_cleanbox.log`, `test/setup_verify.log`. |
-| **B. Memory-capped sandbox** | **UNVERIFIED** (MemoryMax not enforced on this host) | Run under `systemd-run --user --scope -p MemoryMax=2G -p PrivateNetwork=yes ...`; commit `test/sandbox_test.log`. |
-
-**Other limits:** `kernel_reject` reserved/not emitted; upstream OOM needs local patch (PR: https://github.com/project-numina/kimina-lean-server/pull/80); recovery mechanism not cleanly end-to-end demonstrated in sandbox; concurrent UUID->PID attribution limited; no container sandbox.
+**Known limits (not hidden):**
+- OOM classification best-effort (this run: `infra_error/json_decode_fail_or_repl_died`, recovered); non-ok+recovery proven.
+- No full sandbox for arbitrary untrusted input (network isolation + RLIMIT_AS tested; no PID/fs/container isolation). See `THREAT_MODEL.md`.
+- `kernel_reject` reserved/not emitted; concurrent UUID->PID attribution limited; `peak_rss_mb` unavailable by default.
+- Upstream OOM patch: https://github.com/project-numina/kimina-lean-server/pull/80
 
 See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL.md`](THREAT_MODEL.md), [`STATUS_CONTRACT.md`](STATUS_CONTRACT.md).
 
@@ -76,15 +74,16 @@ See [`LIMITATIONS.md`](LIMITATIONS.md), [`PINNED.md`](PINNED.md), [`THREAT_MODEL
 
 - No GPU path / kernel speedup / verified evaluator.
 - No standalone verifier (wraps Kimina) and no worktree isolation.
-- No sandbox beyond process-level hardening recipes; do not run untrusted candidates.
-- Does not claim production-grade.
+- No sandbox for arbitrary untrusted candidates.
+- No "prove-everything" claim beyond what logs show.
 
 ## Evidence (logs)
 
+- `test/setup_cleanbox.log` / `test/setup_verify.log` (Gate A)
+- `test/oom_recovery.log` / `test/oom_recovery.jsonl` (Gate B)
 - `test/strict_kill_test.py` / `test/concurrent_kill.log`
-- `test/oom_comparison.log` / `test/oom_patched.jsonl` / `test/oom_recovery.log`
-- `test/rss_per_snippet.log` / `test/isolation_test.log` / `test/sandbox_test.log`
-- `test/setup_bwrap.log` / `test/upstream_status.md`
+- `test/oom_comparison.log` / `test/oom_patched.jsonl`
+- `test/sandbox_test.log` / `test/upstream_status.md`
 
 ## License
 

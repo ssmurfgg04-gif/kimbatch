@@ -1,7 +1,10 @@
 {
   "rows": 11,
   "counts": {
-    "infra_error": 11
+    "ok": 5,
+    "sorry": 2,
+    "elab_error": 4
   },
-  "ok": true
+  "ok": true,
+  "gate": "A"
 }GATE_A=PASS

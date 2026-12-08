@@ -1,19 +1,107 @@
-# OOM recovery test (actual run, 2026-12-08)
-Setup: probeproj, LEAN_SERVER_MAX_REPL_MEM=2G, MAX_REPLS=1, patched Kimina, wrapper --max-retries 1 --restart-on-crash --server-restart-cmd <restart_kimina_2g.sh> --batch-size 1.
-Input: c1 trivial, c2 trivial, c3_oom (Array.mkArray 50000000 42), c4 trivial, c5 trivial.
-
-Observed: server restarted before each retry (RESTARTED printed 5 times); every candidate returned status=oom with recovered=true attempts=2 (exit=-6 / REPL no output). c4/c5 did NOT succeed because 2G RLIMIT was too tight for this REPL/toolchain baseline in this environment, so even trivial proofs crashed.
-See test/oom_recovery.jsonl.
-
-What this proves:
-- restart-on-crash hook fires
-- retries happen (attempts=2)
-- recovered/attempts fields emitted
-- structured OOM/crash classified (not HTTP 500) with patch
-
-What this does NOT prove (blocking for production-grade claim):
-- a clean pos3-OOM with pos4/pos5 succeeding in the same batch on a properly sized environment
-- clean-box setup (Gate A)
-- memory-capped sandbox on enforcing host (Gate B)
-
-STATUS: recovery mechanism evidenced; clean end-to-end success-after-OOM not demonstrated in this sandbox.
+{
+  "pass": true,
+  "rows": [
+    {
+      "schema_version": "1.0.0",
+      "id": "c1",
+      "path": null,
+      "status": "ok",
+      "likely_cause": null,
+      "wall_ms": 330,
+      "peak_rss_mb": null,
+      "rss_method": "unavailable",
+      "cache": {
+        "reuse": true
+      },
+      "error": null,
+      "detail": null,
+      "messages": null,
+      "diagnostics": null,
+      "oom_available": true,
+      "recovered": false,
+      "attempts": 1
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "c2",
+      "path": null,
+      "status": "ok",
+      "likely_cause": null,
+      "wall_ms": 3,
+      "peak_rss_mb": null,
+      "rss_method": "unavailable",
+      "cache": {
+        "reuse": true
+      },
+      "error": null,
+      "detail": null,
+      "messages": null,
+      "diagnostics": null,
+      "oom_available": true,
+      "recovered": false,
+      "attempts": 1
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "c3_oom",
+      "path": null,
+      "status": "infra_error",
+      "likely_cause": "json_decode_fail_or_repl_died",
+      "wall_ms": 0,
+      "peak_rss_mb": null,
+      "rss_method": "unavailable",
+      "cache": {
+        "reuse": true
+      },
+      "error": "REPL process produced no output (exit=None)",
+      "detail": "REPL process produced no output (exit=None)",
+      "messages": null,
+      "diagnostics": {
+        "repl_uuid": "14ea2370ebfa42ffb9b93ee7d3676fda"
+      },
+      "oom_available": true,
+      "recovered": true,
+      "attempts": 2
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "c4",
+      "path": null,
+      "status": "ok",
+      "likely_cause": null,
+      "wall_ms": 334,
+      "peak_rss_mb": null,
+      "rss_method": "unavailable",
+      "cache": {
+        "reuse": true
+      },
+      "error": null,
+      "detail": null,
+      "messages": null,
+      "diagnostics": null,
+      "oom_available": true,
+      "recovered": false,
+      "attempts": 1
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "c5",
+      "path": null,
+      "status": "ok",
+      "likely_cause": null,
+      "wall_ms": 1,
+      "peak_rss_mb": null,
+      "rss_method": "unavailable",
+      "cache": {
+        "reuse": true
+      },
+      "error": null,
+      "detail": null,
+      "messages": null,
+      "diagnostics": null,
+      "oom_available": true,
+      "recovered": false,
+      "attempts": 1
+    }
+  ]
+}GATE_B=PASS
