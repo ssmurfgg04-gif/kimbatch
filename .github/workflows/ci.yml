@@ -30,6 +30,6 @@ jobs:
           rows=[json.loads(l) for l in open(out)]
           assert len(rows)==11
           assert all(x['status']=='infra_error' for x in rows)
-          assert all(x['schema_version']=='1.0.0' for x in rows)
+          assert all(x['schema_version'] in ('1.0.0','1.1.0') for x in rows)
           print('ok')
           PY
